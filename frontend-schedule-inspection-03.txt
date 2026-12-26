@@ -1,0 +1,2908 @@
+﻿GERALDZONE - FRONTEND SCHEDULE INSPECTION 03
+READ-ONLY INSPECTION - NO SOURCE CHANGES
+Date: 2026-12-24 15:48:03
+Project: C:\Users\Startklar\project\native\testing_pro\my-app\project
+
+
+==================================================
+FILE: src/app/admin/_layout.tsx
+==================================================
+TOTAL LINES: 108
+   1: import { Redirect, Stack } from "expo-router";
+   2: import {
+   3:   ActivityIndicator,
+   4:   StyleSheet,
+   5:   Text,
+   6:   TouchableOpacity,
+   7:   View,
+   8: } from "react-native";
+   9: 
+  10: import { useAuth } from "../../contexts/AuthContext";
+  11: 
+  12: export default function AdminLayout() {
+  13:   const { session, role, loading, signOut } = useAuth();
+  14: 
+  15:   if (loading) {
+  16:     return (
+  17:       <View style={styles.center}>
+  18:         <ActivityIndicator size="large" color="#FFD700" />
+  19:         <Text style={styles.message}>Verifying Admin access...</Text>
+  20:       </View>
+  21:     );
+  22:   }
+  23: 
+  24:   if (!session) {
+  25:     return <Redirect href="/login" />;
+  26:   }
+  27: 
+  28:   if (role === "user") {
+  29:     return <Redirect href="/user" />;
+  30:   }
+  31: 
+  32:   if (role === "super_admin") {
+  33:     return <Redirect href="/super-admin" />;
+  34:   }
+  35: 
+  36:   if (role === "co_worker") {
+  37:     return <Redirect href="/co-worker" />;
+  38:   }
+  39: 
+  40:   if (role === "worker") {
+  41:     return <Redirect href="/worker" />;
+  42:   }
+  43: 
+  44:   if (role !== "admin") {
+  45:     return (
+  46:       <View style={styles.center}>
+  47:         <Text style={styles.deniedTitle}>ACCESS DENIED</Text>
+  48:         <Text style={styles.message}>
+  49:           Your account does not have Admin permission.
+  50:         </Text>
+  51: 
+  52:         <TouchableOpacity
+  53:           style={styles.button}
+  54:           onPress={() => {
+  55:             void signOut().catch((error) => {
+  56:               console.error("Sign out error:", error);
+  57:             });
+  58:           }}
+  59:         >
+  60:           <Text style={styles.buttonText}>Sign Out</Text>
+  61:         </TouchableOpacity>
+  62:       </View>
+  63:     );
+  64:   }
+  65: 
+  66:   return (
+  67:     <Stack screenOptions={{ headerShown: false }}>
+  68:       <Stack.Screen name="(tabs)" />
+  69:     </Stack>
+  70:   );
+  71: }
+  72: 
+  73: const styles = StyleSheet.create({
+  74:   center: {
+  75:     flex: 1,
+  76:     backgroundColor: "#080D0B",
+  77:     justifyContent: "center",
+  78:     alignItems: "center",
+  79:     padding: 25,
+  80:   },
+  81:   message: {
+  82:     color: "#AAAAAA",
+  83:     fontSize: 13,
+  84:     textAlign: "center",
+  85:     marginTop: 12,
+  86:   },
+  87:   deniedTitle: {
+  88:     color: "#FF5555",
+  89:     fontSize: 25,
+  90:     fontWeight: "bold",
+  91:   },
+  92:   button: {
+  93:     backgroundColor: "#1A1912",
+  94:     width: 120,
+  95:     height: 40,
+  96:     borderRadius: 30,
+  97:     borderWidth: 1,
+  98:     borderColor: "#FFD700",
+  99:     alignItems: "center",
+ 100:     justifyContent: "center",
+ 101:     marginTop: 25,
+ 102:   },
+ 103:   buttonText: {
+ 104:     color: "#FFD700",
+ 105:     fontSize: 12,
+ 106:     fontWeight: "bold",
+ 107:   },
+ 108: });
+
+==================================================
+FILE: src/app/admin/(tabs)/_layout.tsx
+==================================================
+TOTAL LINES: 93
+   1: 
+   2: import { Tabs } from "expo-router";
+   3: import Ionicons from "@expo/vector-icons/Ionicons";
+   4: import LogoutButton from "../../../components/LogoutButton";
+   5: 
+   6: export default function AdminTabsLayout() {
+   7:   return (
+   8:     <Tabs
+   9:       screenOptions={{
+  10:         headerShown: true,
+  11:         headerTitle: "GeraldZone Admin",
+  12:         headerStyle: {
+  13:           backgroundColor: "#080D0B",
+  14:         },
+  15:         headerTintColor: "#FFD700",
+  16:         headerTitleStyle: {
+  17:           fontWeight: "bold",
+  18:         },
+  19:         headerRight: () => <LogoutButton />,
+  20: 
+  21:         tabBarActiveTintColor: "#FFD700",
+  22:         tabBarInactiveTintColor: "#888888",
+  23:         tabBarStyle: {
+  24:           backgroundColor: "#101914",
+  25:           borderTopColor: "#263329",
+  26:           height: 65,
+  27:           paddingBottom: 8,
+  28:           paddingTop: 8,
+  29:         },
+  30:         tabBarLabelStyle: {
+  31:           fontSize: 11,
+  32:           fontWeight: "bold",
+  33:         },
+  34:       }}
+  35:     >
+  36:       <Tabs.Screen
+  37:         name="index"
+  38:         options={{
+  39:           title: "Dashboard",
+  40:           tabBarIcon: ({ focused, size }) => (
+  41:             <Ionicons
+  42:               name="grid-outline"
+  43:               size={size}
+  44:               color={focused ? "#FFD700" : "#888888"}
+  45:             />
+  46:           ),
+  47:         }}
+  48:       />
+  49: 
+  50:       <Tabs.Screen
+  51:         name="add-meal"
+  52:         options={{
+  53:           title: "Add Meal",
+  54:           tabBarIcon: ({ focused, size }) => (
+  55:             <Ionicons
+  56:               name="add-circle-outline"
+  57:               size={size}
+  58:               color={focused ? "#FFD700" : "#888888"}
+  59:             />
+  60:           ),
+  61:         }}
+  62:       />
+  63: 
+  64:       <Tabs.Screen
+  65:         name="meals"
+  66:         options={{
+  67:           title: "Meals",
+  68:           tabBarIcon: ({ focused, size }) => (
+  69:             <Ionicons
+  70:               name="restaurant-outline"
+  71:               size={size}
+  72:               color={focused ? "#FFD700" : "#888888"}
+  73:             />
+  74:           ),
+  75:         }}
+  76:       />
+  77: 
+  78:       <Tabs.Screen
+  79:         name="inventory"
+  80:         options={{
+  81:           title: "Inventory",
+  82:           tabBarIcon: ({ focused, size }) => (
+  83:             <Ionicons
+  84:               name="cube-outline"
+  85:               size={size}
+  86:               color={focused ? "#FFD700" : "#888888"}
+  87:             />
+  88:           ),
+  89:         }}
+  90:       />
+  91:     </Tabs>
+  92:   );
+  93: }
+
+==================================================
+FILE: src/app/admin/(tabs)/index.tsx
+==================================================
+TOTAL LINES: 926
+   1: 
+   2: import { supabase } from "@/lib/supabase";
+   3: import Ionicons from "@expo/vector-icons/Ionicons";
+   4: import { Link } from "expo-router";
+   5: import React, { useCallback, useEffect, useState } from "react";
+   6: import {
+   7:   ActivityIndicator,
+   8:   RefreshControl,
+   9:   ScrollView,
+  10:   StyleSheet,
+  11:   Text,
+  12:   TouchableOpacity,
+  13:   View,
+  14: } from "react-native";
+  15: 
+  16: type OrderRecord = {
+  17:   total: number | string | null;
+  18:   status: string | null;
+  19:   created_at: string;
+  20: };
+  21: 
+  22: type SalesDay = {
+  23:   label: string;
+  24:   amount: number;
+  25: };
+  26: 
+  27: type DashboardData = {
+  28:   totalMeals: number;
+  29:   totalOrders: number;
+  30:   totalCustomers: number;
+  31:   totalRevenue: number;
+  32:   pendingOrders: number;
+  33:   processingOrders: number;
+  34:   completedOrders: number;
+  35:   cancelledOrders: number;
+  36:   weeklySales: SalesDay[];
+  37: };
+  38: 
+  39: const REVENUE_STATUSES = ["paid", "processing", "completed"];
+  40: 
+  41: const EMPTY_DASHBOARD: DashboardData = {
+  42:   totalMeals: 0,
+  43:   totalOrders: 0,
+  44:   totalCustomers: 0,
+  45:   totalRevenue: 0,
+  46:   pendingOrders: 0,
+  47:   processingOrders: 0,
+  48:   completedOrders: 0,
+  49:   cancelledOrders: 0,
+  50:   weeklySales: [],
+  51: };
+  52: 
+  53: const formatCurrency = (amount: number) => {
+  54:   return new Intl.NumberFormat("en-PH", {
+  55:     style: "currency",
+  56:     currency: "PHP",
+  57:     maximumFractionDigits: 0,
+  58:   }).format(amount);
+  59: };
+  60: 
+  61: const getLocalDateKey = (date: Date) => {
+  62:   const year = date.getFullYear();
+  63:   const month = String(date.getMonth() + 1).padStart(2, "0");
+  64:   const day = String(date.getDate()).padStart(2, "0");
+  65: 
+  66:   return `${year}-${month}-${day}`;
+  67: };
+  68: 
+  69: export default function AdminDashboard() {
+  70:   const [dashboard, setDashboard] =
+  71:     useState<DashboardData>(EMPTY_DASHBOARD);
+  72: 
+  73:   const [loading, setLoading] = useState(true);
+  74:   const [refreshing, setRefreshing] = useState(false);
+  75:   const [errorMessage, setErrorMessage] = useState("");
+  76: 
+  77:   const loadDashboard = useCallback(async () => {
+  78:     try {
+  79:       setErrorMessage("");
+  80: 
+  81:       // 1. Kunin ang exact counts mula sa Supabase.
+  82:       const [
+  83:         mealsResult,
+  84:         ordersCountResult,
+  85:         customersResult,
+  86:       ] = await Promise.all([
+  87:         supabase
+  88:           .from("meals")
+  89:           .select("id", { count: "exact", head: true }),
+  90: 
+  91:         supabase
+  92:           .from("orders")
+  93:           .select("id", { count: "exact", head: true }),
+  94: 
+  95:         supabase
+  96:           .from("profiles")
+  97:           .select("id", { count: "exact", head: true })
+  98:           .eq("role", "user"),
+  99:       ]);
+ 100: 
+ 101:       if (mealsResult.error) throw mealsResult.error;
+ 102:       if (ordersCountResult.error) throw ordersCountResult.error;
+ 103:       if (customersResult.error) throw customersResult.error;
+ 104: 
+ 105:       // 2. Kunin ang lahat ng orders nang naka-page.
+ 106:       // Para hindi lang unang 1,000 records ang mabilang.
+ 107:       const allOrders: OrderRecord[] = [];
+ 108:       const pageSize = 1000;
+ 109:       let from = 0;
+ 110: 
+ 111:       while (true) {
+ 112:         const { data, error } = await supabase
+ 113:           .from("orders")
+ 114:           .select("total, status, created_at")
+ 115:           .range(from, from + pageSize - 1);
+ 116: 
+ 117:         if (error) throw error;
+ 118: 
+ 119:         const page = (data ?? []) as OrderRecord[];
+ 120: 
+ 121:         allOrders.push(...page);
+ 122: 
+ 123:         if (page.length < pageSize) {
+ 124:           break;
+ 125:         }
+ 126: 
+ 127:         from += pageSize;
+ 128:       }
+ 129: 
+ 130:       // 3. Bilangin ang orders ayon sa status.
+ 131:       let totalRevenue = 0;
+ 132:       let pendingOrders = 0;
+ 133:       let processingOrders = 0;
+ 134:       let completedOrders = 0;
+ 135:       let cancelledOrders = 0;
+ 136: 
+ 137:       allOrders.forEach((order) => {
+ 138:         const status = (order.status ?? "").toLowerCase();
+ 139: 
+ 140:         if (status === "pending") {
+ 141:           pendingOrders++;
+ 142:         }
+ 143: 
+ 144:         if (status === "processing") {
+ 145:           processingOrders++;
+ 146:         }
+ 147: 
+ 148:         if (status === "completed") {
+ 149:           completedOrders++;
+ 150:         }
+ 151: 
+ 152:         if (status === "cancelled") {
+ 153:           cancelledOrders++;
+ 154:         }
+ 155: 
+ 156:         // Revenue lang mula sa paid, processing at completed.
+ 157:         // Hindi kasama ang pending at cancelled.
+ 158:         if (REVENUE_STATUSES.includes(status)) {
+ 159:           totalRevenue += Number(order.total) || 0;
+ 160:         }
+ 161:       });
+ 162: 
+ 163:       // 4. Gumawa ng sales data para sa nakaraang 7 araw.
+ 164:       const today = new Date();
+ 165:       const salesMap = new Map<string, number>();
+ 166: 
+ 167:       const weeklySales: SalesDay[] = [];
+ 168: 
+ 169:       for (let i = 6; i >= 0; i--) {
+ 170:         const date = new Date(today);
+ 171:         date.setHours(0, 0, 0, 0);
+ 172:         date.setDate(date.getDate() - i);
+ 173: 
+ 174:         const key = getLocalDateKey(date);
+ 175: 
+ 176:         salesMap.set(key, 0);
+ 177: 
+ 178:         weeklySales.push({
+ 179:           label: date.toLocaleDateString("en-PH", {
+ 180:             weekday: "short",
+ 181:           }),
+ 182:           amount: 0,
+ 183:         });
+ 184:       }
+ 185: 
+ 186:       allOrders.forEach((order) => {
+ 187:         const status = (order.status ?? "").toLowerCase();
+ 188: 
+ 189:         if (!REVENUE_STATUSES.includes(status)) {
+ 190:           return;
+ 191:         }
+ 192: 
+ 193:         const orderDate = new Date(order.created_at);
+ 194: 
+ 195:         if (Number.isNaN(orderDate.getTime())) {
+ 196:           return;
+ 197:         }
+ 198: 
+ 199:         const key = getLocalDateKey(orderDate);
+ 200: 
+ 201:         if (salesMap.has(key)) {
+ 202:           const currentAmount = salesMap.get(key) ?? 0;
+ 203: 
+ 204:           salesMap.set(
+ 205:             key,
+ 206:             currentAmount + (Number(order.total) || 0)
+ 207:           );
+ 208:         }
+ 209:       });
+ 210: 
+ 211:       let index = 0;
+ 212: 
+ 213:       for (const amount of salesMap.values()) {
+ 214:         weeklySales[index].amount = amount;
+ 215:         index++;
+ 216:       }
+ 217: 
+ 218:       // 5. I-update ang dashboard.
+ 219:       setDashboard({
+ 220:         totalMeals: mealsResult.count ?? 0,
+ 221:         totalOrders: ordersCountResult.count ?? 0,
+ 222:         totalCustomers: customersResult.count ?? 0,
+ 223:         totalRevenue,
+ 224:         pendingOrders,
+ 225:         processingOrders,
+ 226:         completedOrders,
+ 227:         cancelledOrders,
+ 228:         weeklySales,
+ 229:       });
+ 230:     } catch (error) {
+ 231:       console.error("Admin Dashboard Error:", error);
+ 232: 
+ 233:       setErrorMessage(
+ 234:         error instanceof Error
+ 235:           ? error.message
+ 236:           : "Unable to load dashboard data."
+ 237:       );
+ 238:     } finally {
+ 239:       setLoading(false);
+ 240:       setRefreshing(false);
+ 241:     }
+ 242:   }, []);
+ 243: 
+ 244:   // Initial loading at automatic refresh kapag may database changes.
+ 245:   useEffect(() => {
+ 246:     void Promise.resolve().then(() => loadDashboard());
+ 247: 
+ 248:     const channel = supabase
+ 249:       .channel("geraldzone-admin-dashboard")
+ 250:       .on(
+ 251:         "postgres_changes",
+ 252:         {
+ 253:           event: "*",
+ 254:           schema: "public",
+ 255:           table: "meals",
+ 256:         },
+ 257:         () => {
+ 258:           void loadDashboard();
+ 259:         }
+ 260:       )
+ 261:       .on(
+ 262:         "postgres_changes",
+ 263:         {
+ 264:           event: "*",
+ 265:           schema: "public",
+ 266:           table: "orders",
+ 267:         },
+ 268:         () => {
+ 269:           void loadDashboard();
+ 270:         }
+ 271:       )
+ 272:       .on(
+ 273:         "postgres_changes",
+ 274:         {
+ 275:           event: "*",
+ 276:           schema: "public",
+ 277:           table: "profiles",
+ 278:         },
+ 279:         () => {
+ 280:           void loadDashboard();
+ 281:         }
+ 282:       )
+ 283:       .subscribe();
+ 284: 
+ 285:     return () => {
+ 286:       void supabase.removeChannel(channel);
+ 287:     };
+ 288:   }, [loadDashboard]);
+ 289: 
+ 290:   const handleRefresh = () => {
+ 291:     setRefreshing(true);
+ 292:     void loadDashboard();
+ 293:   };
+ 294: 
+ 295:   const maxSales = Math.max(
+ 296:     ...dashboard.weeklySales.map((day) => day.amount),
+ 297:     1
+ 298:   );
+ 299: 
+ 300:   return (
+ 301:     <ScrollView
+ 302:       style={styles.container}
+ 303:       contentContainerStyle={styles.content}
+ 304:       refreshControl={
+ 305:         <RefreshControl
+ 306:           refreshing={refreshing}
+ 307:           onRefresh={handleRefresh}
+ 308:           tintColor="#FFD700"
+ 309:           colors={["#FFD700"]}
+ 310:         />
+ 311:       }
+ 312:     >
+ 313:       {/* HEADER */}
+ 314:       <View style={styles.header}>
+ 315:         <View>
+ 316:           <Text style={styles.brand}>ZONE</Text>
+ 317: 
+ 318:           <Text style={styles.title}>Admin Dashboard</Text>
+ 319: 
+ 320:           <Text style={styles.subtitle}>
+ 321:             Welcome to your management workspace.
+ 322:           </Text>
+ 323:         </View>
+ 324: 
+ 325:         <TouchableOpacity
+ 326:           style={styles.refreshButton}
+ 327:           onPress={handleRefresh}
+ 328:         >
+ 329:           <Ionicons
+ 330:             name="refresh"
+ 331:             size={21}
+ 332:             color="#FFD700"
+ 333:           />
+ 334:         </TouchableOpacity>
+ 335:       </View>
+ 336: 
+ 337:       {/* ERROR MESSAGE */}
+ 338:       {!!errorMessage && (
+ 339:         <View style={styles.errorBox}>
+ 340:           <Ionicons
+ 341:             name="alert-circle-outline"
+ 342:             size={22}
+ 343:             color="#FF7777"
+ 344:           />
+ 345: 
+ 346:           <View style={styles.errorContent}>
+ 347:             <Text style={styles.errorTitle}>
+ 348:               Dashboard loading failed
+ 349:             </Text>
+ 350: 
+ 351:             <Text style={styles.errorText}>
+ 352:               {errorMessage}
+ 353:             </Text>
+ 354: 
+ 355:             <TouchableOpacity onPress={handleRefresh}>
+ 356:               <Text style={styles.retryText}>Try Again</Text>
+ 357:             </TouchableOpacity>
+ 358:           </View>
+ 359:         </View>
+ 360:       )}
+ 361: 
+ 362:       {/* LOADING */}
+ 363:       {loading && (
+ 364:         <View style={styles.loadingContainer}>
+ 365:           <ActivityIndicator
+ 366:             size="large"
+ 367:             color="#FFD700"
+ 368:           />
+ 369: 
+ 370:           <Text style={styles.loadingText}>
+ 371:             Loading dashboard data...
+ 372:           </Text>
+ 373:         </View>
+ 374:       )}
+ 375: 
+ 376:       {/* STATISTICS */}
+ 377:       <View style={styles.statsContainer}>
+ 378:         
+ 379:         <StatCard
+ 380:           icon="restaurant-outline"
+ 381:           label="TOTAL MEALS"
+ 382:           value={dashboard.totalMeals.toLocaleString()}
+ 383:           note="All meals in database"
+ 384:         />
+ 385: 
+ 386:         <StatCard
+ 387:           icon="receipt-outline"
+ 388:           label="TOTAL ORDERS"
+ 389:           value={dashboard.totalOrders.toLocaleString()}
+ 390:           note="All recorded orders"
+ 391:         />
+ 392: 
+ 393:         <StatCard
+ 394:           icon="wallet-outline"
+ 395:           label="TOTAL REVENUE"
+ 396:           value={formatCurrency(dashboard.totalRevenue)}
+ 397:           note="Paid, processing and completed"
+ 398:           smallValue
+ 399:         />
+ 400: 
+ 401:         <StatCard
+ 402:           icon="people-outline"
+ 403:           label="CUSTOMERS"
+ 404:           value={dashboard.totalCustomers.toLocaleString()}
+ 405:           note="Registered customer accounts"
+ 406:         />
+ 407:       </View>
+ 408: 
+ 409:       {/* ORDER STATUS */}
+ 410:       <Text style={styles.sectionTitle}>
+ 411:         Order Overview
+ 412:       </Text>
+ 413: 
+ 414:       <View style={styles.statusContainer}>
+ 415:         <StatusCard
+ 416:           label="Pending"
+ 417:           value={dashboard.pendingOrders}
+ 418:           color="#E6B84A"
+ 419:           icon="time-outline"
+ 420:         />
+ 421: 
+ 422:         <StatusCard
+ 423:           label="Processing"
+ 424:           value={dashboard.processingOrders}
+ 425:           color="#64B5F6"
+ 426:           icon="sync-outline"
+ 427:         />
+ 428: 
+ 429:         <StatusCard
+ 430:           label="Completed"
+ 431:           value={dashboard.completedOrders}
+ 432:           color="#66BB6A"
+ 433:           icon="checkmark-circle-outline"
+ 434:         />
+ 435: 
+ 436:         <StatusCard
+ 437:           label="Cancelled"
+ 438:           value={dashboard.cancelledOrders}
+ 439:           color="#EF5350"
+ 440:           icon="close-circle-outline"
+ 441:         />
+ 442:       </View>
+ 443: 
+ 444:       
+ 445: 
+ 446:       {/* SALES ANALYTICS */}
+ 447:       <Text style={styles.sectionTitle}>
+ 448:         Sales Analytics
+ 449:       </Text>
+ 450: 
+ 451:       <View style={styles.analyticsCard}>
+ 452:         <Text style={styles.analyticsTitle}>
+ 453:           Last 7 Days
+ 454:         </Text>
+ 455: 
+ 456:         <Text style={styles.analyticsSubtitle}>
+ 457:           Revenue from paid, processing and completed orders
+ 458:         </Text>
+ 459: 
+ 460: 
+ 461:         {dashboard.weeklySales.length > 0 ? (
+ 462:           <View style={styles.chartContainer}>
+ 463:             {dashboard.weeklySales.map((day, index) => {
+ 464:               const barHeight =
+ 465:                 day.amount > 0
+ 466:                   ? Math.max((day.amount / maxSales) * 115, 5)
+ 467:                   : 3;
+ 468: 
+ 469:               return (
+ 470:                 <View
+ 471:                   key={`${day.label}-${index}`}
+ 472:                   style={styles.chartColumn}
+ 473:                 >
+ 474:                   <Text style={styles.barValue}>
+ 475:                     {day.amount > 0
+ 476:                       ? formatCurrency(day.amount)
+ 477:                       : "â‚±0"}
+ 478:                   </Text>
+ 479: 
+ 480:                   <View style={styles.barArea}>
+ 481:                     <View
+ 482:                       style={[
+ 483:                         styles.bar,
+ 484:                         {
+ 485:                           height: barHeight,
+ 486:                           opacity: day.amount > 0 ? 1 : 0.3,
+ 487:                         },
+ 488:                       ]}
+ 489:                     />
+ 490:                   </View>
+ 491: 
+ 492:                   <Text style={styles.dayLabel}>
+ 493:                     {day.label}
+ 494:                   </Text>
+ 495:                 </View>
+ 496:               );
+ 497:             })}
+ 498:           </View>
+ 499:         ) : (
+ 500:           <Text style={styles.emptyText}>
+ 501:             No sales data available.
+ 502:           </Text>
+ 503:         )}
+ 504:       </View>
+ 505: 
+ 506:       {/* QUICK ACTIONS */}
+ 507:       <Text style={styles.sectionTitle}>
+ 508:         Quick Actions
+ 509:       </Text>
+ 510: 
+ 511:       <Link href="/admin/add-meal" asChild>
+ 512:         <TouchableOpacity style={styles.actionButton}>
+ 513:           <Ionicons
+ 514:             name="add-circle-outline"
+ 515:             size={21}
+ 516:             color="#FFD700"
+ 517:           />
+ 518: 
+ 519:           <Text style={styles.actionText}>
+ 520:             Add New Meal
+ 521:           </Text>
+ 522: 
+ 523:           <Ionicons
+ 524:             name="chevron-forward"
+ 525:             size={19}
+ 526:             color="#FFD700"
+ 527:           />
+ 528:         </TouchableOpacity>
+ 529:       </Link>
+ 530: 
+ 531:       <Link href="/admin/meals" asChild>
+ 532:         <TouchableOpacity style={styles.actionButton}>
+ 533:           <Ionicons
+ 534:             name="restaurant-outline"
+ 535:             size={21}
+ 536:             color="#FFD700"
+ 537:           />
+ 538: 
+ 539:           <Text style={styles.actionText}>
+ 540:             View All Meals
+ 541:           </Text>
+ 542: 
+ 543:           <Ionicons
+ 544:             name="chevron-forward"
+ 545:             size={19}
+ 546:             color="#FFD700"
+ 547:           />
+ 548:         </TouchableOpacity>
+ 549:       </Link>
+ 550: 
+ 551:       {/* FOOTER */}
+ 552:       <View style={styles.notice}>
+ 553:         <Text style={styles.noticeTitle}>
+ 554:           Admin Workspace
+ 555:         </Text>
+ 556: 
+ 557:         <Text style={styles.noticeText}>
+ 558:           Dashboard statistics are connected to Supabase.
+ 559:           Pull down to refresh or wait for database changes
+ 560:           to update the dashboard automatically.
+ 561:         </Text>
+ 562:       </View>
+ 563:     </ScrollView>
+ 564:   );
+ 565: }
+ 566: 
+ 567: // REUSABLE STATISTICS CARD
+ 568: function StatCard({
+ 569:   icon,
+ 570:   label,
+ 571:   value,
+ 572:   note,
+ 573:   smallValue = false,
+ 574: }: {
+ 575:   icon: React.ComponentProps<typeof Ionicons>["name"];
+ 576:   label: string;
+ 577:   value: string;
+ 578:   note: string;
+ 579:   smallValue?: boolean;
+ 580: }) {
+ 581:   return (
+ 582:     <View style={styles.statCard}>
+ 583:       <View style={styles.statHeader}>
+ 584:         <Text style={styles.statLabel}>{label}</Text>
+ 585: 
+ 586:         <Ionicons
+ 587:           name={icon}
+ 588:           size={19}
+ 589:           color="#FFD700"
+ 590:         />
+ 591:       </View>
+ 592: 
+ 593:       <Text
+ 594:         style={[
+ 595:           styles.statNumber,
+ 596:           smallValue && styles.smallStatNumber,
+ 597:         ]}
+ 598:         numberOfLines={1}
+ 599:         adjustsFontSizeToFit
+ 600:       >
+ 601:         {value}
+ 602:       </Text>
+ 603: 
+ 604:       <Text style={styles.statNote}>{note}</Text>
+ 605:     </View>
+ 606:   );
+ 607: }
+ 608: 
+ 609: // REUSABLE ORDER STATUS CARD
+ 610: function StatusCard({
+ 611:   label,
+ 612:   value,
+ 613:   color,
+ 614:   icon,
+ 615: }: {
+ 616:   label: string;
+ 617:   value: number;
+ 618:   color: string;
+ 619:   icon: React.ComponentProps<typeof Ionicons>["name"];
+ 620: }) {
+ 621:   return (
+ 622:     <View style={styles.statusCard}>
+ 623:       <Ionicons name={icon} size={21} color={color} />
+ 624: 
+ 625:       <Text style={[styles.statusNumber, { color }]}>
+ 626:         {value}
+ 627:       </Text>
+ 628: 
+ 629:       <Text style={styles.statusLabel}>{label}</Text>
+ 630:     </View>
+ 631:   );
+ 632: }
+ 633: 
+ 634: const styles = StyleSheet.create({
+ 635:   container: {
+ 636:     flex: 1,
+ 637:     backgroundColor: "#080D0B",
+ 638:   },
+ 639: 
+ 640:   content: {
+ 641:     padding: 20,
+ 642:     paddingBottom: 45,
+ 643:   },
+ 644: 
+ 645:   header: {
+ 646:     marginTop: 35,
+ 647:     marginBottom: 25,
+ 648:     flexDirection: "row",
+ 649:     justifyContent: "space-between",
+ 650:     alignItems: "center",
+ 651:   },
+ 652: 
+ 653:   brand: {
+ 654:     color: "#FFD700",
+ 655:     fontSize: 12,
+ 656:     fontWeight: "bold",
+ 657:     letterSpacing: 3,
+ 658:   },
+ 659: 
+ 660:   title: {
+ 661:     color: "#FFFFFF",
+ 662:     fontSize: 27,
+ 663:     fontWeight: "bold",
+ 664:     marginTop: 12,
+ 665:   },
+ 666: 
+ 667:   subtitle: {
+ 668:     color: "#999999",
+ 669:     fontSize: 13,
+ 670:     marginTop: 7,
+ 671:   },
+ 672: 
+ 673:   refreshButton: {
+ 674:     backgroundColor: "#1A1912",
+ 675:     width: 42,
+ 676:     height: 42,
+ 677:     borderRadius: 30,
+ 678:     borderWidth: 1,
+ 679:     borderColor: "#FFD700",
+ 680:     alignItems: "center",
+ 681:     justifyContent: "center",
+ 682:   },
+ 683: 
+ 684:   loadingContainer: {
+ 685:     alignItems: "center",
+ 686:     padding: 25,
+ 687:   },
+ 688: 
+ 689:   loadingText: {
+ 690:     color: "#AAAAAA",
+ 691:     marginTop: 10,
+ 692:     fontSize: 12,
+ 693:   },
+ 694: 
+ 695:   statsContainer: {
+ 696:     flexDirection: "row",
+ 697:     flexWrap: "wrap",
+ 698:     justifyContent: "space-between",
+ 699:     gap: 12,
+ 700:   },
+ 701: 
+ 702:   statCard: {
+ 703:     width: "48%",
+ 704:     flexGrow: 1,
+ 705:     flexBasis: "45%",
+ 706:     backgroundColor: "#101914",
+ 707:     borderWidth: 1,
+ 708:     borderColor: "#263329",
+ 709:     borderRadius: 15,
+ 710:     padding: 15,
+ 711:     minHeight: 125,
+ 712:   },
+ 713: 
+ 714:   statHeader: {
+ 715:     flexDirection: "row",
+ 716:     alignItems: "center",
+ 717:     justifyContent: "space-between",
+ 718:   },
+ 719: 
+ 720:   statLabel: {
+ 721:     color: "#999999",
+ 722:     fontSize: 10,
+ 723:     fontWeight: "bold",
+ 724:   },
+ 725: 
+ 726:   statNumber: {
+ 727:     color: "#FFD700",
+ 728:     fontSize: 27,
+ 729:     fontWeight: "bold",
+ 730:     marginTop: 12,
+ 731:   },
+ 732: 
+ 733:   smallStatNumber: {
+ 734:     fontSize: 20,
+ 735:   },
+ 736: 
+ 737:   statNote: {
+ 738:     color: "#777777",
+ 739:     fontSize: 9,
+ 740:     marginTop: 5,
+ 741:   },
+ 742: 
+ 743:   sectionTitle: {
+ 744:     color: "#FFFFFF",
+ 745:     fontSize: 17,
+ 746:     fontWeight: "bold",
+ 747:     marginTop: 30,
+ 748:     marginBottom: 15,
+ 749:   },
+ 750: 
+ 751:   statusContainer: {
+ 752:     flexDirection: "row",
+ 753:     flexWrap: "wrap",
+ 754:     gap: 10,
+ 755:   },
+ 756: 
+ 757:   statusCard: {
+ 758:     flexGrow: 1,
+ 759:     flexBasis: "45%",
+ 760:     backgroundColor: "#101914",
+ 761:     borderWidth: 1,
+ 762:     borderColor: "#263329",
+ 763:     borderRadius: 13,
+ 764:     padding: 14,
+ 765:     minHeight: 105,
+ 766:   },
+ 767: 
+ 768:   statusNumber: {
+ 769:     fontSize: 22,
+ 770:     fontWeight: "bold",
+ 771:     marginTop: 7,
+ 772:   },
+ 773: 
+ 774:   statusLabel: {
+ 775:     color: "#AAAAAA",
+ 776:     fontSize: 11,
+ 777:     marginTop: 3,
+ 778:   },
+ 779: 
+ 780:   analyticsCard: {
+ 781:     backgroundColor: "#101914",
+ 782:     borderWidth: 1,
+ 783:     borderColor: "#263329",
+ 784:     borderRadius: 15,
+ 785:     padding: 16,
+ 786:   },
+ 787: 
+ 788:   analyticsTitle: {
+ 789:     color: "#FFD700",
+ 790:     fontSize: 15,
+ 791:     fontWeight: "bold",
+ 792:   },
+ 793: 
+ 794:   analyticsSubtitle: {
+ 795:     color: "#888888",
+ 796:     fontSize: 10,
+ 797:     marginTop: 5,
+ 798:     lineHeight: 16,
+ 799:   },
+ 800: 
+ 801:   chartContainer: {
+ 802:     flexDirection: "row",
+ 803:     justifyContent: "space-between",
+ 804:     alignItems: "flex-end",
+ 805:     marginTop: 25,
+ 806:     minHeight: 165,
+ 807:   },
+ 808: 
+ 809:   chartColumn: {
+ 810:     flex: 1,
+ 811:     alignItems: "center",
+ 812:     minWidth: 0,
+ 813:   },
+ 814: 
+ 815:   barValue: {
+ 816:     color: "#AAAAAA",
+ 817:     fontSize: 8,
+ 818:     marginBottom: 5,
+ 819:   },
+ 820: 
+ 821:   barArea: {
+ 822:     height: 120,
+ 823:     justifyContent: "flex-end",
+ 824:     alignItems: "center",
+ 825:     width: "100%",
+ 826:   },
+ 827: 
+ 828:   bar: {
+ 829:     width: "55%",
+ 830:     maxWidth: 27,
+ 831:     backgroundColor: "#FFD700",
+ 832:     borderTopLeftRadius: 5,
+ 833:     borderTopRightRadius: 5,
+ 834:   },
+ 835: 
+ 836:   dayLabel: {
+ 837:     color: "#AAAAAA",
+ 838:     fontSize: 10,
+ 839:     marginTop: 8,
+ 840:   },
+ 841: 
+ 842:   emptyText: {
+ 843:     color: "#888888",
+ 844:     fontSize: 12,
+ 845:     marginTop: 25,
+ 846:     textAlign: "center",
+ 847:   },
+ 848: 
+ 849:   actionButton: {
+ 850:     backgroundColor: "#1A1912",
+ 851:     borderWidth: 1,
+ 852:     borderColor: "#FFD700",
+ 853:     borderRadius: 30,
+ 854:     paddingVertical: 14,
+ 855:     paddingHorizontal: 18,
+ 856:     marginBottom: 12,
+ 857:     flexDirection: "row",
+ 858:     alignItems: "center",
+ 859:     justifyContent: "space-between",
+ 860:   },
+ 861: 
+ 862:   actionText: {
+ 863:     color: "#FFD700",
+ 864:     fontSize: 13,
+ 865:     fontWeight: "bold",
+ 866:     flex: 1,
+ 867:     marginLeft: 12,
+ 868:   },
+ 869: 
+ 870:   notice: {
+ 871:     backgroundColor: "#101914",
+ 872:     borderRadius: 12,
+ 873:     padding: 16,
+ 874:     marginTop: 15,
+ 875:     marginBottom: 35,
+ 876:   },
+ 877: 
+ 878:   noticeTitle: {
+ 879:     color: "#FFD700",
+ 880:     fontSize: 13,
+ 881:     fontWeight: "bold",
+ 882:     marginBottom: 8,
+ 883:   },
+ 884: 
+ 885:   noticeText: {
+ 886:     color: "#AAAAAA",
+ 887:     fontSize: 12,
+ 888:     lineHeight: 19,
+ 889:   },
+ 890: 
+ 891:   errorBox: {
+ 892:     backgroundColor: "#241313",
+ 893:     borderColor: "#743333",
+ 894:     borderWidth: 1,
+ 895:     borderRadius: 12,
+ 896:     padding: 14,
+ 897:     marginBottom: 18,
+ 898:     flexDirection: "row",
+ 899:     gap: 10,
+ 900:   },
+ 901: 
+ 902:   errorContent: {
+ 903:     flex: 1,
+ 904:   },
+ 905: 
+ 906:   errorTitle: {
+ 907:     color: "#FF7777",
+ 908:     fontWeight: "bold",
+ 909:     fontSize: 13,
+ 910:   },
+ 911: 
+ 912:   errorText: {
+ 913:     color: "#D9AAAA",
+ 914:     fontSize: 11,
+ 915:     marginTop: 5,
+ 916:     lineHeight: 17,
+ 917:   },
+ 918: 
+ 919: 
+ 920:   retryText: {
+ 921:     color: "#FFD700",
+ 922:     fontSize: 12,
+ 923:     fontWeight: "bold",
+ 924:     marginTop: 10,
+ 925:   },
+ 926: });
+
+==================================================
+FILE: src/app/super-admin/_layout.tsx
+==================================================
+TOTAL LINES: 133
+   1: import { Redirect, Stack } from "expo-router";
+   2: import {
+   3:   ActivityIndicator,
+   4:   StyleSheet,
+   5:   Text,
+   6:   TouchableOpacity,
+   7:   View,
+   8: } from "react-native";
+   9: 
+  10: import { useAuth } from "../../contexts/AuthContext";
+  11: import LogoutButton from "../../components/LogoutButton";
+  12: 
+  13: export default function SuperAdminLayout() {
+  14:   const { session, role, loading, signOut } = useAuth();
+  15: 
+  16:   if (loading) {
+  17:     return (
+  18:       <View style={styles.center}>
+  19:         <ActivityIndicator size="large" color="#FFD700" />
+  20:         <Text style={styles.loadingText}>
+  21:           Verifying Super Admin access...
+  22:         </Text>
+  23:       </View>
+  24:     );
+  25:   }
+  26: 
+  27:   if (!session) {
+  28:     return <Redirect href="/login" />;
+  29:   }
+  30: 
+  31:   if (role === "user") {
+  32:     return <Redirect href="/user" />;
+  33:   }
+  34: 
+  35:   if (role === "admin") {
+  36:     return <Redirect href="/admin" />;
+  37:   }
+  38: 
+  39:   if (role === "co_worker") {
+  40:     return <Redirect href="/co-worker" />;
+  41:   }
+  42: 
+  43:   if (role === "worker") {
+  44:     return <Redirect href="/worker" />;
+  45:   }
+  46: 
+  47:   if (role !== "super_admin") {
+  48:     return (
+  49:       <View style={styles.center}>
+  50:         <Text style={styles.deniedTitle}>ACCESS DENIED</Text>
+  51: 
+  52:         <Text style={styles.deniedText}>
+  53:           Your account does not have Super Admin permission.
+  54:         </Text>
+  55: 
+  56:         <TouchableOpacity
+  57:           style={styles.button}
+  58:           onPress={() => {
+  59:             void signOut().catch((error) => {
+  60:               console.error("Sign out error:", error);
+  61:             });
+  62:           }}
+  63:         >
+  64:           <Text style={styles.buttonText}>Sign Out</Text>
+  65:         </TouchableOpacity>
+  66:       </View>
+  67:     );
+  68:   }
+  69: 
+  70:   return (
+  71:     <Stack
+  72:       screenOptions={{
+  73:         headerShown: true,
+  74:         headerTitle: "GeraldZone Super Admin",
+  75:         headerStyle: {
+  76:           backgroundColor: "#080D0B",
+  77:         },
+  78:         headerTintColor: "#FFD700",
+  79:         headerTitleStyle: {
+  80:           fontWeight: "bold",
+  81:           fontSize: 15,
+  82:         },
+  83:         headerRight: () => <LogoutButton />,
+  84:         contentStyle: {
+  85:           backgroundColor: "#080D0B",
+  86:         },
+  87:       }}
+  88:     />
+  89:   );
+  90: }
+  91: 
+  92: const styles = StyleSheet.create({
+  93:   center: {
+  94:     flex: 1,
+  95:     backgroundColor: "#080D0B",
+  96:     justifyContent: "center",
+  97:     alignItems: "center",
+  98:     padding: 25,
+  99:   },
+ 100:   loadingText: {
+ 101:     color: "#AAAAAA",
+ 102:     marginTop: 15,
+ 103:     fontSize: 12,
+ 104:   },
+ 105:   deniedTitle: {
+ 106:     color: "#FF5555",
+ 107:     fontSize: 25,
+ 108:     fontWeight: "bold",
+ 109:   },
+ 110:   deniedText: {
+ 111:     color: "#AAAAAA",
+ 112:     fontSize: 13,
+ 113:     textAlign: "center",
+ 114:     marginTop: 12,
+ 115:     lineHeight: 20,
+ 116:   },
+ 117:   button: {
+ 118:     backgroundColor: "#1A1912",
+ 119:     width: 120,
+ 120:     height: 40,
+ 121:     borderRadius: 30,
+ 122:     borderWidth: 1,
+ 123:     borderColor: "#FFD700",
+ 124:     alignItems: "center",
+ 125:     justifyContent: "center",
+ 126:     marginTop: 25,
+ 127:   },
+ 128:   buttonText: {
+ 129:     color: "#FFD700",
+ 130:     fontSize: 12,
+ 131:     fontWeight: "bold",
+ 132:   },
+ 133: });
+
+==================================================
+FILE: src/app/super-admin/index.tsx
+==================================================
+TOTAL LINES: 824
+   1: import { router } from "expo-router";
+   2: 
+   3: import React, {
+   4:   useCallback,
+   5:   useEffect,
+   6:   useState,
+   7: } from "react";
+   8: 
+   9: import {
+  10:   ActivityIndicator,
+  11:   RefreshControl,
+  12:   ScrollView,
+  13:   StyleSheet,
+  14:   Text,
+  15:   TouchableOpacity,
+  16:   View,
+  17: } from "react-native";
+  18: 
+  19: import Ionicons from "@expo/vector-icons/Ionicons";
+  20: import { supabase } from "../../lib/supabase";
+  21: 
+  22: type OrderRecord = {
+  23:   total: number | string | null;
+  24:   status: string | null;
+  25: };
+  26: 
+  27: type DashboardData = {
+  28:   customers: number;
+  29:   admins: number;
+  30:   meals: number;
+  31:   orders: number;
+  32:   revenue: number;
+  33:   pending: number;
+  34:   processing: number;
+  35:   completed: number;
+  36:   cancelled: number;
+  37:   paid: number;
+  38: };
+  39: 
+  40: const EMPTY_DATA: DashboardData = {
+  41:   customers: 0,
+  42:   admins: 0,
+  43:   meals: 0,
+  44:   orders: 0,
+  45:   revenue: 0,
+  46:   pending: 0,
+  47:   processing: 0,
+  48:   completed: 0,
+  49:   cancelled: 0,
+  50:   paid: 0,
+  51: };
+  52: 
+  53: const REVENUE_STATUSES = [
+  54:   "paid",
+  55:   "processing",
+  56:   "completed",
+  57: ];
+  58: 
+  59: const formatCurrency = (amount: number) =>
+  60:   new Intl.NumberFormat("en-PH", {
+  61:     style: "currency",
+  62:     currency: "PHP",
+  63:     maximumFractionDigits: 0,
+  64:   }).format(amount);
+  65: 
+  66: export default function SuperAdminDashboard() {
+  67:   const [data, setData] =
+  68:     useState<DashboardData>(EMPTY_DATA);
+  69: 
+  70:   const [loading, setLoading] = useState(true);
+  71:   const [refreshing, setRefreshing] = useState(false);
+  72:   const [errorMessage, setErrorMessage] = useState("");
+  73: 
+  74:   const loadDashboard = useCallback(async () => {
+  75:     try {
+  76:       setErrorMessage("");
+  77: 
+  78:       const [
+  79:         customersResult,
+  80:         adminsResult,
+  81:         mealsResult,
+  82:         ordersCountResult,
+  83:       ] = await Promise.all([
+  84:         supabase
+  85:           .from("profiles")
+  86:           .select("id", { count: "exact", head: true })
+  87:           .eq("role", "user"),
+  88: 
+  89:         supabase
+  90:           .from("profiles")
+  91:           .select("id", { count: "exact", head: true })
+  92:           .eq("role", "admin"),
+  93: 
+  94:         supabase
+  95:           .from("meals")
+  96:           .select("id", { count: "exact", head: true }),
+  97: 
+  98:         supabase
+  99:           .from("orders")
+ 100:           .select("id", { count: "exact", head: true }),
+ 101:       ]);
+ 102: 
+ 103:       if (customersResult.error) throw customersResult.error;
+ 104:       if (adminsResult.error) throw adminsResult.error;
+ 105:       if (mealsResult.error) throw mealsResult.error;
+ 106:       if (ordersCountResult.error) throw ordersCountResult.error;
+ 107: 
+ 108:       // Kunin ang lahat ng order records nang naka-page.
+ 109:       const allOrders: OrderRecord[] = [];
+ 110:       const pageSize = 1000;
+ 111:       let from = 0;
+ 112: 
+ 113:       while (true) {
+ 114:         const { data: pageData, error } = await supabase
+ 115:           .from("orders")
+ 116:           .select("total, status")
+ 117:           .range(from, from + pageSize - 1);
+ 118: 
+ 119:         if (error) throw error;
+ 120: 
+ 121:         const page = (pageData ?? []) as OrderRecord[];
+ 122: 
+ 123:         allOrders.push(...page);
+ 124: 
+ 125:         if (page.length < pageSize) {
+ 126:           break;
+ 127:         }
+ 128: 
+ 129:         from += pageSize;
+ 130:       }
+ 131: 
+ 132:       let revenue = 0;
+ 133:       let pending = 0;
+ 134:       let processing = 0;
+ 135:       let completed = 0;
+ 136:       let cancelled = 0;
+ 137:       let paid = 0;
+ 138: 
+ 139:       allOrders.forEach((order) => {
+ 140:         const status = (order.status ?? "").toLowerCase();
+ 141: 
+ 142:         if (status === "pending") pending++;
+ 143:         if (status === "processing") processing++;
+ 144:         if (status === "completed") completed++;
+ 145:         if (status === "cancelled") cancelled++;
+ 146:         if (status === "paid") paid++;
+ 147: 
+ 148:         if (REVENUE_STATUSES.includes(status)) {
+ 149:           revenue += Number(order.total) || 0;
+ 150:         }
+ 151:       });
+ 152: 
+ 153:       setData({
+ 154:         customers: customersResult.count ?? 0,
+ 155:         admins: adminsResult.count ?? 0,
+ 156:         meals: mealsResult.count ?? 0,
+ 157:         orders: ordersCountResult.count ?? 0,
+ 158:         revenue,
+ 159:         pending,
+ 160:         processing,
+ 161:         completed,
+ 162:         cancelled,
+ 163:         paid,
+ 164:       });
+ 165:     } catch (error) {
+ 166:       console.error("Super Admin Dashboard Error:", error);
+ 167: 
+ 168:       setErrorMessage(
+ 169:         error instanceof Error
+ 170:           ? error.message
+ 171:           : "Unable to load dashboard."
+ 172:       );
+ 173:     } finally {
+ 174:       setLoading(false);
+ 175:       setRefreshing(false);
+ 176:     }
+ 177:   }, []);
+ 178: 
+ 179:   useEffect(() => {
+ 180:     void Promise.resolve().then(() => loadDashboard());
+ 181: 
+ 182:     const channel = supabase
+ 183:       .channel("geraldzone-super-admin-dashboard")
+ 184:       .on(
+ 185:         "postgres_changes",
+ 186:         {
+ 187:           event: "*",
+ 188:           schema: "public",
+ 189:           table: "profiles",
+ 190:         },
+ 191:         () => {
+ 192:           void loadDashboard();
+ 193:         }
+ 194:       )
+ 195:       .on(
+ 196:         "postgres_changes",
+ 197:         {
+ 198:           event: "*",
+ 199:           schema: "public",
+ 200:           table: "meals",
+ 201:         },
+ 202:         () => {
+ 203:           void loadDashboard();
+ 204:         }
+ 205:       )
+ 206:       .on(
+ 207:         "postgres_changes",
+ 208:         {
+ 209:           event: "*",
+ 210:           schema: "public",
+ 211:           table: "orders",
+ 212:         },
+ 213:         () => {
+ 214:           void loadDashboard();
+ 215:         }
+ 216:       )
+ 217:       .subscribe();
+ 218: 
+ 219:     return () => {
+ 220:       void supabase.removeChannel(channel);
+ 221:     };
+ 222:   }, [loadDashboard]);
+ 223: 
+ 224:   const handleRefresh = () => {
+ 225:     setRefreshing(true);
+ 226:     void loadDashboard();
+ 227:   };
+ 228: 
+ 229:   return (
+ 230:     <ScrollView
+ 231:       style={styles.container}
+ 232:       contentContainerStyle={styles.content}
+ 233:       refreshControl={
+ 234:         <RefreshControl
+ 235:           refreshing={refreshing}
+ 236:           onRefresh={handleRefresh}
+ 237:           tintColor="#FFD700"
+ 238:           colors={["#FFD700"]}
+ 239:         />
+ 240:       }
+ 241:     >
+ 242:       {/* HEADER */}
+ 243:       <View style={styles.header}>
+ 244:         <View>
+ 245:           <Text style={styles.brand}>ZONE</Text>
+ 246: 
+ 247:           <Text style={styles.title}>
+ 248:             Super Admin
+ 249:           </Text>
+ 250: 
+ 251:           <Text style={styles.subtitle}>
+ 252:             System-wide management overview
+ 253:           </Text>
+ 254:         </View>
+ 255: 
+ 256:         <TouchableOpacity
+ 257:           style={styles.refreshButton}
+ 258:           onPress={handleRefresh}
+ 259:         >
+ 260:           <Ionicons
+ 261:             name="refresh"
+ 262:             size={21}
+ 263:             color="#FFD700"
+ 264:           />
+ 265:         </TouchableOpacity>
+ 266:       </View>
+ 267: 
+ 268:       
+ 269: 
+ 270:       {/* ERROR */}
+ 271:       {!!errorMessage && (
+ 272:         <View style={styles.errorBox}>
+ 273:           <Text style={styles.errorText}>
+ 274:             {errorMessage}
+ 275:           </Text>
+ 276: 
+ 277:           <TouchableOpacity onPress={handleRefresh}>
+ 278:             <Text style={styles.retryText}>
+ 279:               Try Again
+ 280:             </Text>
+ 281:           </TouchableOpacity>
+ 282:         </View>
+ 283:       )}
+ 284: 
+ 285:       {/* LOADING */}
+ 286:       {loading && (
+ 287:         <View style={styles.loading}>
+ 288:           <ActivityIndicator
+ 289:             size="large"
+ 290:             color="#FFD700"
+ 291:           />
+ 292: 
+ 293:           <Text style={styles.loadingText}>
+ 294:             Loading system data...
+ 295:           </Text>
+ 296:         </View>
+ 297:       )}
+ 298: 
+ 299:       {/* SYSTEM STATISTICS */}
+ 300:       <Text style={styles.sectionTitle}>
+ 301:         System Statistics
+ 302:       </Text>
+ 303: 
+ 304:       <View style={styles.grid}>
+ 305:         <StatCard
+ 306:           icon="people-outline"
+ 307:           label="CUSTOMERS"
+ 308:           value={data.customers}
+ 309:           color="#64B5F6"
+ 310:         />
+ 311: 
+ 312:         <StatCard
+ 313:           icon="shield-checkmark-outline"
+ 314:           label="ADMINS"
+ 315:           value={data.admins}
+ 316:           color="#BA8BFF"
+ 317:         />
+ 318: 
+ 319:         <StatCard
+ 320:           icon="restaurant-outline"
+ 321:           label="TOTAL MEALS"
+ 322:           value={data.meals}
+ 323:           color="#FFD700"
+ 324:         />
+ 325: 
+ 326:         <StatCard
+ 327:           icon="receipt-outline"
+ 328:           label="TOTAL ORDERS"
+ 329:           value={data.orders}
+ 330:           color="#4DD0E1"
+ 331:         />
+ 332:       </View>
+ 333: 
+ 334:       {/* REVENUE */}
+ 335:       <Text style={styles.sectionTitle}>
+ 336:         Revenue Overview
+ 337:       </Text>
+ 338: 
+ 339:       <View style={styles.revenueCard}>
+ 340:         <View style={styles.revenueHeader}>
+ 341:           <Ionicons
+ 342:             name="wallet-outline"
+ 343:             size={24}
+ 344:             color="#FFD700"
+ 345:           />
+ 346: 
+ 347:           <Text style={styles.revenueLabel}>
+ 348:             TOTAL RECORDED REVENUE
+ 349:           </Text>
+ 350:         </View>
+ 351: 
+ 352:         <Text style={styles.revenueValue}>
+ 353:           {formatCurrency(data.revenue)}
+ 354:         </Text>
+ 355: 
+ 356:         <Text style={styles.revenueNote}>
+ 357:           Paid, processing and completed orders
+ 358:         </Text>
+ 359:       </View>
+ 360: 
+ 361:       {/* ORDER MANAGEMENT OVERVIEW */}
+ 362:       <Text style={styles.sectionTitle}>
+ 363:         Order Status Overview
+ 364:       </Text>
+ 365: 
+ 366:       <View style={styles.grid}>
+ 367:         <StatusCard
+ 368:           label="Pending"
+ 369:           value={data.pending}
+ 370:           color="#E6B84A"
+ 371:           icon="time-outline"
+ 372:         />
+ 373: 
+ 374:         <StatusCard
+ 375:           label="Paid"
+ 376:           value={data.paid}
+ 377:           color="#4DD0E1"
+ 378:           icon="card-outline"
+ 379:         />
+ 380: 
+ 381:         <StatusCard
+ 382:           label="Processing"
+ 383:           value={data.processing}
+ 384:           color="#64B5F6"
+ 385:           icon="sync-outline"
+ 386:         />
+ 387: 
+ 388:         <StatusCard
+ 389:           label="Completed"
+ 390:           value={data.completed}
+ 391:           color="#66BB6A"
+ 392:           icon="checkmark-circle-outline"
+ 393:         />
+ 394: 
+ 395:         <StatusCard
+ 396:           label="Cancelled"
+ 397:           value={data.cancelled}
+ 398:           color="#EF5350"
+ 399:           icon="close-circle-outline"
+ 400:         />
+ 401:       </View>
+ 402: 
+ 403:       {/* MANAGEMENT MODULES */}
+ 404:       <Text style={styles.sectionTitle}>
+ 405:         Management Modules
+ 406:       </Text>
+ 407: 
+ 408:       <View style={styles.moduleCard}>
+ 409:         <ModuleRow
+ 410:           icon="shield-outline"
+ 411:           title="Admin Management"
+ 412:           description="Manage administrator accounts"
+ 413:           onPress={() => router.push("/super-admin/admins")}
+ 414:         />
+ 415: 
+ 416:         <View style={styles.separator} />
+ 417: 
+ 418:         <ModuleRow
+ 419:           icon="people-outline"
+ 420:           title="Customer Management"
+ 421:           description="View and manage customer records"
+ 422:           onPress={() => router.push("/super-admin/customers")}
+ 423:         />
+ 424: 
+ 425:         <View style={styles.separator} />
+ 426: 
+ 427:         <ModuleRow
+ 428:           icon="receipt-outline"
+ 429:           title="Order Management"
+ 430:           description="Monitor and manage all orders"
+ 431:           onPress={() => router.push("/super-admin/orders")}
+ 432:         />
+ 433: 
+ 434:         <View style={styles.separator} />
+ 435: 
+ 436:         
+ 437:         <ModuleRow
+ 438:           icon="restaurant-outline"
+ 439:           title="Meal Management"
+ 440:           description="Manage meals and availability"
+ 441:           onPress={() => router.push("/super-admin/meals")}
+ 442:         />
+ 443: 
+ 444:         <View style={styles.separator} />
+ 445: 
+ 446:         <ModuleRow
+ 447:           icon="cube-outline"
+ 448:           title="Inventory Management"
+ 449:           description="Monitor system-wide stock and transactions"
+ 450:           onPress={() => router.push("/super-admin/inventory")}
+ 451:         />
+ 452: 
+ 453:       </View>
+ 454: 
+ 455:       <View style={styles.notice}>
+ 456:         <Ionicons
+ 457:           name="information-circle-outline"
+ 458:           size={20}
+ 459:           color="#FFD700"
+ 460:         />
+ 461: 
+ 462:         <Text style={styles.noticeText}>
+ 463:           This dashboard displays system-wide statistics.
+ 464:           Pull down to refresh or wait for database changes
+ 465:           to update the displayed information.
+ 466:         </Text>
+ 467:       </View>
+ 468:     </ScrollView>
+ 469:   );
+ 470: }
+ 471: 
+ 472: function StatCard({
+ 473:   icon,
+ 474:   label,
+ 475:   value,
+ 476:   color,
+ 477: }: {
+ 478:   icon: React.ComponentProps<typeof Ionicons>["name"];
+ 479:   label: string;
+ 480:   value: number;
+ 481:   color: string;
+ 482: }) {
+ 483:   return (
+ 484:     <View style={styles.statCard}>
+ 485:       <View style={styles.statHeader}>
+ 486:         <Text style={styles.statLabel}>{label}</Text>
+ 487: 
+ 488:         <Ionicons
+ 489:           name={icon}
+ 490:           size={20}
+ 491:           color={color}
+ 492:         />
+ 493:       </View>
+ 494: 
+ 495:       <Text style={[styles.statValue, { color }]}>
+ 496:         {value.toLocaleString()}
+ 497:       </Text>
+ 498:     </View>
+ 499:   );
+ 500: }
+ 501: 
+ 502: function StatusCard({
+ 503:   label,
+ 504:   value,
+ 505:   color,
+ 506:   icon,
+ 507: }: {
+ 508:   label: string;
+ 509:   value: number;
+ 510:   color: string;
+ 511:   icon: React.ComponentProps<typeof Ionicons>["name"];
+ 512: }) {
+ 513:   return (
+ 514:     <View style={styles.statusCard}>
+ 515:       <Ionicons
+ 516:         name={icon}
+ 517:         size={20}
+ 518:         color={color}
+ 519:       />
+ 520: 
+ 521:       <Text style={[styles.statusValue, { color }]}>
+ 522:         {value}
+ 523:       </Text>
+ 524: 
+ 525:       <Text style={styles.statusLabel}>
+ 526:         {label}
+ 527:       </Text>
+ 528:     </View>
+ 529:   );
+ 530: }
+ 531: 
+ 532: function ModuleRow({
+ 533:   icon,
+ 534:   title,
+ 535:   description,
+ 536:   onPress,
+ 537: }: {
+ 538:   icon: React.ComponentProps<typeof Ionicons>["name"];
+ 539:   title: string;
+ 540:   description: string;
+ 541:   onPress: () => void;
+ 542: }) {
+ 543:   return (
+ 544:     <TouchableOpacity
+ 545:       style={styles.moduleRow}
+ 546:       onPress={onPress}
+ 547:       activeOpacity={0.7}
+ 548:     >
+ 549:       <View style={styles.moduleIcon}>
+ 550:         <Ionicons
+ 551:           name={icon}
+ 552:           size={21}
+ 553:           color="#FFD700"
+ 554:         />
+ 555:       </View>
+ 556: 
+ 557:       <View style={styles.moduleInfo}>
+ 558:         <Text style={styles.moduleTitle}>
+ 559:           {title}
+ 560:         </Text>
+ 561: 
+ 562:         <Text style={styles.moduleDescription}>
+ 563:           {description}
+ 564:         </Text>
+ 565:       </View>
+ 566: 
+ 567:       <Ionicons
+ 568:         name="chevron-forward"
+ 569:         size={18}
+ 570:         color="#FFD700"
+ 571:       />
+ 572:     </TouchableOpacity>
+ 573:   );
+ 574: }
+ 575: 
+ 576: const styles = StyleSheet.create({
+ 577:   container: {
+ 578:     flex: 1,
+ 579:     backgroundColor: "#080D0B",
+ 580:   },
+ 581: 
+ 582:   content: {
+ 583:     padding: 20,
+ 584:     paddingBottom: 45,
+ 585:   },
+ 586: 
+ 587:   header: {
+ 588:     marginTop: 15,
+ 589:     marginBottom: 25,
+ 590:     flexDirection: "row",
+ 591:     justifyContent: "space-between",
+ 592:     alignItems: "center",
+ 593:   },
+ 594: 
+ 595:   brand: {
+ 596:     color: "#FFD700",
+ 597:     fontSize: 11,
+ 598:     fontWeight: "bold",
+ 599:     letterSpacing: 3,
+ 600:   },
+ 601: 
+ 602:   title: {
+ 603:     color: "#FFFFFF",
+ 604:     fontSize: 27,
+ 605:     fontWeight: "bold",
+ 606:     marginTop: 10,
+ 607:   },
+ 608: 
+ 609:   subtitle: {
+ 610:     color: "#999999",
+ 611:     fontSize: 12,
+ 612:     marginTop: 6,
+ 613:   },
+ 614: 
+ 615:   refreshButton: {
+ 616:     backgroundColor: "#1A1912",
+ 617:     width: 42,
+ 618:     height: 42,
+ 619:     borderRadius: 30,
+ 620:     borderWidth: 1,
+ 621:     borderColor: "#FFD700",
+ 622:     alignItems: "center",
+ 623:     justifyContent: "center",
+ 624:   },
+ 625: 
+ 626:   sectionTitle: {
+ 627:     color: "#FFFFFF",
+ 628:     fontSize: 17,
+ 629:     fontWeight: "bold",
+ 630:     marginTop: 25,
+ 631:     marginBottom: 14,
+ 632:   },
+ 633: 
+ 634:   grid: {
+ 635:     flexDirection: "row",
+ 636:     flexWrap: "wrap",
+ 637:     gap: 12,
+ 638:   },
+ 639: 
+ 640:   statCard: {
+ 641:     width: "47%",
+ 642:     flexGrow: 1,
+ 643:     flexBasis: "45%",
+ 644:     minHeight: 115,
+ 645:     backgroundColor: "#101914",
+ 646:     borderWidth: 1,
+ 647:     borderColor: "#263329",
+ 648:     borderRadius: 15,
+ 649:     padding: 15,
+ 650:   },
+ 651: 
+ 652:   statHeader: {
+ 653:     flexDirection: "row",
+ 654:     alignItems: "center",
+ 655:     justifyContent: "space-between",
+ 656:   },
+ 657: 
+ 658:   statLabel: {
+ 659:     color: "#999999",
+ 660:     fontSize: 9,
+ 661:     fontWeight: "bold",
+ 662:   },
+ 663: 
+ 664:   statValue: {
+ 665:     fontSize: 27,
+ 666:     fontWeight: "bold",
+ 667:     marginTop: 18,
+ 668:   },
+ 669: 
+ 670:   revenueCard: {
+ 671:     backgroundColor: "#101914",
+ 672:     borderWidth: 1,
+ 673:     borderColor: "#806D1A",
+ 674:     borderRadius: 15,
+ 675:     padding: 18,
+ 676:   },
+ 677: 
+ 678:   revenueHeader: {
+ 679:     flexDirection: "row",
+ 680:     alignItems: "center",
+ 681:     gap: 10,
+ 682:   },
+ 683: 
+ 684:   revenueLabel: {
+ 685:     color: "#AAAAAA",
+ 686:     fontSize: 10,
+ 687:     fontWeight: "bold",
+ 688:   },
+ 689: 
+ 690:   revenueValue: {
+ 691:     color: "#FFD700",
+ 692:     fontSize: 29,
+ 693:     fontWeight: "bold",
+ 694:     marginTop: 18,
+ 695:   },
+ 696: 
+ 697:   revenueNote: {
+ 698:     color: "#888888",
+ 699:     fontSize: 10,
+ 700:     marginTop: 7,
+ 701:   },
+ 702: 
+ 703:   statusCard: {
+ 704:     width: "30%",
+ 705:     flexGrow: 1,
+ 706:     flexBasis: "28%",
+ 707:     backgroundColor: "#101914",
+ 708:     borderWidth: 1,
+ 709:     borderColor: "#263329",
+ 710:     borderRadius: 13,
+ 711:     padding: 13,
+ 712:     minHeight: 100,
+ 713:   },
+ 714: 
+ 715:   statusValue: {
+ 716:     fontSize: 21,
+ 717:     fontWeight: "bold",
+ 718:     marginTop: 9,
+ 719:   },
+ 720: 
+ 721:   statusLabel: {
+ 722:     color: "#AAAAAA",
+ 723:     fontSize: 10,
+ 724:     marginTop: 3,
+ 725:   },
+ 726: 
+ 727:   moduleCard: {
+ 728:     backgroundColor: "#101914",
+ 729:     borderWidth: 1,
+ 730:     borderColor: "#263329",
+ 731:     borderRadius: 15,
+ 732:     paddingHorizontal: 15,
+ 733:   },
+ 734: 
+ 735:   moduleRow: {
+ 736:     flexDirection: "row",
+ 737:     alignItems: "center",
+ 738:     paddingVertical: 17,
+ 739:   },
+ 740: 
+ 741:   moduleIcon: {
+ 742:     width: 42,
+ 743:     height: 42,
+ 744:     borderRadius: 12,
+ 745:     backgroundColor: "#1A1912",
+ 746:     alignItems: "center",
+ 747:     justifyContent: "center",
+ 748:     borderWidth: 1,
+ 749:     borderColor: "#554A18",
+ 750:   },
+ 751: 
+ 752:   moduleInfo: {
+ 753:     flex: 1,
+ 754:     marginLeft: 13,
+ 755:   },
+ 756: 
+ 757:   moduleTitle: {
+ 758:     color: "#FFFFFF",
+ 759:     fontSize: 13,
+ 760:     fontWeight: "bold",
+ 761:   },
+ 762: 
+ 763:   moduleDescription: {
+ 764:     color: "#888888",
+ 765:     fontSize: 10,
+ 766:     marginTop: 5,
+ 767:   },
+ 768: 
+ 769:   separator: {
+ 770:     height: 1,
+ 771:     backgroundColor: "#263329",
+ 772:   },
+ 773: 
+ 774:   notice: {
+ 775:     flexDirection: "row",
+ 776:     alignItems: "flex-start",
+ 777:     gap: 10,
+ 778:     backgroundColor: "#101914",
+ 779:     borderRadius: 12,
+ 780:     padding: 15,
+ 781:     marginTop: 25,
+ 782:   },
+ 783: 
+ 784:   noticeText: {
+ 785:     color: "#AAAAAA",
+ 786:     fontSize: 11,
+ 787:     lineHeight: 18,
+ 788:     flex: 1,
+ 789:   },
+ 790: 
+ 791:   loading: {
+ 792:     alignItems: "center",
+ 793:     padding: 20,
+ 794:   },
+ 795: 
+ 796:   loadingText: {
+ 797:     color: "#AAAAAA",
+ 798:     fontSize: 11,
+ 799:     marginTop: 10,
+ 800:   },
+ 801: 
+ 802:   errorBox: {
+ 803:     backgroundColor: "#241313",
+ 804:     borderWidth: 1,
+ 805:     borderColor: "#743333",
+ 806:     borderRadius: 12,
+ 807:     padding: 14,
+ 808:     marginBottom: 15,
+ 809:   },
+ 810: 
+ 811:   errorText: {
+ 812:     color: "#FF9999",
+ 813:     fontSize: 12,
+ 814:   },
+ 815: 
+ 816: 
+ 817:   retryText: {
+ 818:     color: "#FFD700",
+ 819:     fontSize: 12,
+ 820:     fontWeight: "bold",
+ 821:     marginTop: 10,
+ 822:   },
+ 823: });
+ 824: 
+
+==================================================
+FILE: src/app/co-worker/_layout.tsx
+==================================================
+TOTAL LINES: 78
+   1: import { Redirect, Stack } from "expo-router";
+   2: import {
+   3:   ActivityIndicator,
+   4:   StyleSheet,
+   5:   Text,
+   6:   View,
+   7: } from "react-native";
+   8: 
+   9: import { useAuth } from "../../contexts/AuthContext";
+  10: 
+  11: export default function CoWorkerLayout() {
+  12:   const { session, role, loading } = useAuth();
+  13: 
+  14:   if (loading) {
+  15:     return (
+  16:       <View style={styles.center}>
+  17:         <ActivityIndicator size="large" color="#FFD700" />
+  18:         <Text style={styles.message}>
+  19:           Verifying Co-worker access...
+  20:         </Text>
+  21:       </View>
+  22:     );
+  23:   }
+  24: 
+  25:   if (!session) {
+  26:     return <Redirect href="/login" />;
+  27:   }
+  28: 
+  29:   if (role === "user") {
+  30:     return <Redirect href="/user" />;
+  31:   }
+  32: 
+  33:   if (role === "admin") {
+  34:     return <Redirect href="/admin" />;
+  35:   }
+  36: 
+  37:   if (role === "super_admin") {
+  38:     return <Redirect href="/super-admin" />;
+  39:   }
+  40: 
+  41:   if (role === "worker") {
+  42:     return <Redirect href="/worker" />;
+  43:   }
+  44: 
+  45:   if (role !== "co_worker") {
+  46:     return (
+  47:       <View style={styles.center}>
+  48:         <Text style={styles.denied}>ACCESS DENIED</Text>
+  49:         <Text style={styles.message}>
+  50:           Co-worker permission is required.
+  51:         </Text>
+  52:       </View>
+  53:     );
+  54:   }
+  55: 
+  56:   return <Stack screenOptions={{ headerShown: false }} />;
+  57: }
+  58: 
+  59: const styles = StyleSheet.create({
+  60:   center: {
+  61:     flex: 1,
+  62:     backgroundColor: "#080D0B",
+  63:     justifyContent: "center",
+  64:     alignItems: "center",
+  65:     padding: 25,
+  66:   },
+  67:   message: {
+  68:     color: "#AAAAAA",
+  69:     fontSize: 13,
+  70:     textAlign: "center",
+  71:     marginTop: 12,
+  72:   },
+  73:   denied: {
+  74:     color: "#FF5555",
+  75:     fontSize: 25,
+  76:     fontWeight: "bold",
+  77:   },
+  78: });
+
+==================================================
+FILE: src/app/co-worker/index.tsx
+==================================================
+TOTAL LINES: 55
+   1: import { StyleSheet, Text, View } from "react-native";
+   2: import LogoutButton from "../../components/LogoutButton";
+   3: 
+   4: export default function CoWorkerDashboard() {
+   5:   return (
+   6:     <View style={styles.container}>
+   7:       <Text style={styles.title}>GERALDZONE</Text>
+   8:       <Text style={styles.heading}>Co-worker Dashboard</Text>
+   9: 
+  10:       <Text style={styles.description}>
+  11:         Welcome to your branch workspace.
+  12:       </Text>
+  13: 
+  14:       <Text style={styles.notice}>
+  15:         Staff features are being prepared.
+  16:       </Text>
+  17: 
+  18:       
+  19: 
+  20:       <LogoutButton />
+  21:     </View>
+  22:   );
+  23: }
+  24: 
+  25: const styles = StyleSheet.create({
+  26:   container: {
+  27:     flex: 1,
+  28:     backgroundColor: "#080D0B",
+  29:     justifyContent: "center",
+  30:     alignItems: "center",
+  31:     padding: 25,
+  32:   },
+  33:   title: {
+  34:     color: "#FFD700",
+  35:     fontSize: 25,
+  36:     fontWeight: "bold",
+  37:   },
+  38:   heading: {
+  39:     color: "#FFFFFF",
+  40:     fontSize: 20,
+  41:     fontWeight: "bold",
+  42:     marginTop: 15,
+  43:   },
+  44:   description: {
+  45:     color: "#AAAAAA",
+  46:     marginTop: 12,
+  47:     textAlign: "center",
+  48:   },
+  49:   notice: {
+  50:     color: "#FFD700",
+  51:     fontSize: 12,
+  52:     marginTop: 25,
+  53:     marginBottom: 20,
+  54:   },
+  55: });
+
+==================================================
+FILE: src/app/worker/_layout.tsx
+==================================================
+TOTAL LINES: 78
+   1: import { Redirect, Stack } from "expo-router";
+   2: import {
+   3:   ActivityIndicator,
+   4:   StyleSheet,
+   5:   Text,
+   6:   View,
+   7: } from "react-native";
+   8: 
+   9: import { useAuth } from "../../contexts/AuthContext";
+  10: 
+  11: export default function WorkerLayout() {
+  12:   const { session, role, loading } = useAuth();
+  13: 
+  14:   if (loading) {
+  15:     return (
+  16:       <View style={styles.center}>
+  17:         <ActivityIndicator size="large" color="#FFD700" />
+  18:         <Text style={styles.message}>
+  19:           Verifying Worker access...
+  20:         </Text>
+  21:       </View>
+  22:     );
+  23:   }
+  24: 
+  25:   if (!session) {
+  26:     return <Redirect href="/login" />;
+  27:   }
+  28: 
+  29:   if (role === "user") {
+  30:     return <Redirect href="/user" />;
+  31:   }
+  32: 
+  33:   if (role === "admin") {
+  34:     return <Redirect href="/admin" />;
+  35:   }
+  36: 
+  37:   if (role === "super_admin") {
+  38:     return <Redirect href="/super-admin" />;
+  39:   }
+  40: 
+  41:   if (role === "co_worker") {
+  42:     return <Redirect href="/co-worker" />;
+  43:   }
+  44: 
+  45:   if (role !== "worker") {
+  46:     return (
+  47:       <View style={styles.center}>
+  48:         <Text style={styles.denied}>ACCESS DENIED</Text>
+  49:         <Text style={styles.message}>
+  50:           Worker permission is required.
+  51:         </Text>
+  52:       </View>
+  53:     );
+  54:   }
+  55: 
+  56:   return <Stack screenOptions={{ headerShown: false }} />;
+  57: }
+  58: 
+  59: const styles = StyleSheet.create({
+  60:   center: {
+  61:     flex: 1,
+  62:     backgroundColor: "#080D0B",
+  63:     justifyContent: "center",
+  64:     alignItems: "center",
+  65:     padding: 25,
+  66:   },
+  67:   message: {
+  68:     color: "#AAAAAA",
+  69:     fontSize: 13,
+  70:     textAlign: "center",
+  71:     marginTop: 12,
+  72:   },
+  73:   denied: {
+  74:     color: "#FF5555",
+  75:     fontSize: 25,
+  76:     fontWeight: "bold",
+  77:   },
+  78: });
+
+==================================================
+FILE: src/app/worker/index.tsx
+==================================================
+TOTAL LINES: 56
+   1: import { StyleSheet, Text, View } from "react-native";
+   2: import LogoutButton from "../../components/LogoutButton";
+   3: 
+   4: export default function WorkerDashboard() {
+   5:   return (
+   6:     <View style={styles.container}>
+   7:       <Text style={styles.title}>GERALDZONE</Text>
+   8:       <Text style={styles.heading}>Worker Dashboard</Text>
+   9: 
+  10:       <Text style={styles.description}>
+  11:         Welcome to your branch workspace.
+  12:       </Text>
+  13: 
+  14:       <Text style={styles.notice}>
+  15:         Attendance and staff features are being prepared.
+  16:       </Text>
+  17: 
+  18:       
+  19: 
+  20:       <LogoutButton />
+  21:     </View>
+  22:   );
+  23: }
+  24: 
+  25: const styles = StyleSheet.create({
+  26:   container: {
+  27:     flex: 1,
+  28:     backgroundColor: "#080D0B",
+  29:     justifyContent: "center",
+  30:     alignItems: "center",
+  31:     padding: 25,
+  32:   },
+  33:   title: {
+  34:     color: "#FFD700",
+  35:     fontSize: 25,
+  36:     fontWeight: "bold",
+  37:   },
+  38:   heading: {
+  39:     color: "#FFFFFF",
+  40:     fontSize: 20,
+  41:     fontWeight: "bold",
+  42:     marginTop: 15,
+  43:   },
+  44:   description: {
+  45:     color: "#AAAAAA",
+  46:     marginTop: 12,
+  47:     textAlign: "center",
+  48:   },
+  49:   notice: {
+  50:     color: "#FFD700",
+  51:     fontSize: 12,
+  52:     marginTop: 25,
+  53:     marginBottom: 20,
+  54:     textAlign: "center",
+  55:   },
+  56: });
+
+==================================================
+FILE: src/lib/api.ts
+==================================================
+TOTAL LINES: 122
+   1: import { Platform } from "react-native";
+   2: import { supabase } from "./supabase";
+   3: 
+   4: const configuredApiUrl =
+   5:   process.env.EXPO_PUBLIC_GERALDZONE_API_URL?.trim();
+   6: 
+   7: const defaultApiUrl =
+   8:   Platform.OS === "android"
+   9:     ? "http://10.0.2.2:4243"
+  10:     : "http://localhost:4243";
+  11: 
+  12: export const API_BASE_URL = (
+  13:   configuredApiUrl || defaultApiUrl
+  14: ).replace(/\/+$/, "");
+  15: 
+  16: export class ApiError extends Error {
+  17:   public readonly status: number;
+  18:   public readonly code?: string;
+  19: 
+  20:   constructor(
+  21:     message: string,
+  22:     status: number,
+  23:     code?: string
+  24:   ) {
+  25:     super(message);
+  26:     this.name = "ApiError";
+  27:     this.status = status;
+  28:     this.code = code;
+  29:   }
+  30: }
+  31: 
+  32: type ApiErrorResponse = {
+  33:   message?: string;
+  34:   error?: string;
+  35:   code?: string;
+  36: };
+  37: 
+  38: export async function apiRequest<T>(
+  39:   path: string,
+  40:   options: RequestInit = {}
+  41: ): Promise<T> {
+  42:   const { data, error: sessionError } =
+  43:     await supabase.auth.getSession();
+  44: 
+  45:   if (sessionError) {
+  46:     throw new ApiError(
+  47:       "Unable to retrieve the current session.",
+  48:       401
+  49:     );
+  50:   }
+  51: 
+  52:   const accessToken = data.session?.access_token;
+  53: 
+  54:   if (!accessToken) {
+  55:     throw new ApiError(
+  56:       "You must sign in before accessing this resource.",
+  57:       401
+  58:     );
+  59:   }
+  60: 
+  61:   const headers = new Headers(options.headers);
+  62: 
+  63:   headers.set("Accept", "application/json");
+  64:   headers.set("Authorization", `Bearer ${accessToken}`);
+  65: 
+  66:   if (options.body && !headers.has("Content-Type")) {
+  67:     headers.set("Content-Type", "application/json");
+  68:   }
+  69: 
+  70:   const normalizedPath = path.startsWith("/")
+  71:     ? path
+  72:     : `/${path}`;
+  73: 
+  74:   let response: Response;
+  75: 
+  76:   try {
+  77:     response = await fetch(
+  78:       `${API_BASE_URL}${normalizedPath}`,
+  79:       {
+  80:         ...options,
+  81:         headers,
+  82:       }
+  83:     );
+  84:   } catch {
+  85:     throw new ApiError(
+  86:       "Unable to connect to the GeraldZone backend.",
+  87:       0,
+  88:       "NETWORK_ERROR"
+  89:     );
+  90:   }
+  91: 
+  92:   const responseText = await response.text();
+  93: 
+  94:   let responseData: unknown = null;
+  95: 
+  96:   if (responseText) {
+  97:     try {
+  98:       responseData = JSON.parse(responseText);
+  99:     } catch {
+ 100:       throw new ApiError(
+ 101:         "The backend returned an invalid response.",
+ 102:         response.status,
+ 103:         "INVALID_RESPONSE"
+ 104:       );
+ 105:     }
+ 106:   }
+ 107: 
+ 108:   if (!response.ok) {
+ 109:     const errorData =
+ 110:       responseData as ApiErrorResponse | null;
+ 111: 
+ 112:     throw new ApiError(
+ 113:       errorData?.message ||
+ 114:         errorData?.error ||
+ 115:         `Request failed with status ${response.status}.`,
+ 116:       response.status,
+ 117:       errorData?.code
+ 118:     );
+ 119:   }
+ 120: 
+ 121:   return responseData as T;
+ 122: }
+
+==================================================
+FILE: src/lib/geraldZoneApi.ts
+==================================================
+TOTAL LINES: 43
+   1: import { apiRequest } from "./api";
+   2: 
+   3: export type UserRole =
+   4:   | "user"
+   5:   | "admin"
+   6:   | "super_admin"
+   7:   | "co_worker"
+   8:   | "worker";
+   9: 
+  10: export type CurrentUserResponse = {
+  11:   success: boolean;
+  12:   user: {
+  13:     id: string;
+  14:     email: string | null;
+  15:   };
+  16:   profile: {
+  17:     id: string;
+  18:     fullName: string;
+  19:     role: UserRole;
+  20:     branchId: number | null;
+  21:   };
+  22: };
+  23: 
+  24: export type Branch = {
+  25:   id: number;
+  26:   name: string;
+  27:   address: string | null;
+  28:   is_active: boolean;
+  29:   created_at: string;
+  30: };
+  31: 
+  32: export type BranchesResponse = {
+  33:   success: boolean;
+  34:   branches: Branch[];
+  35: };
+  36: 
+  37: export function getCurrentUser() {
+  38:   return apiRequest<CurrentUserResponse>("/api/me");
+  39: }
+  40: 
+  41: export function getBranches() {
+  42:   return apiRequest<BranchesResponse>("/api/branches");
+  43: }
+
+==================================================
+FILE: src/contexts/AuthContext.tsx
+==================================================
+TOTAL LINES: 247
+   1: 
+   2: import React, {
+   3:   createContext,
+   4:   useCallback,
+   5:   useContext,
+   6:   useEffect,
+   7:   useMemo,
+   8:   useRef,
+   9:   useState,
+  10: } from "react";
+  11: 
+  12: import type { Session } from "@supabase/supabase-js";
+  13: import { supabase } from "../lib/supabase";
+  14: 
+  15: export type UserRole =
+  16:   | "user"
+  17:   | "admin"
+  18:   | "super_admin"
+  19:   | "co_worker"
+  20:   | "worker";
+  21: 
+  22: interface AuthContextType {
+  23:   session: Session | null;
+  24:   role: UserRole | null;
+  25:   loading: boolean;
+  26:   signOut: () => Promise<void>;
+  27:   refreshProfile: () => Promise<void>;
+  28: }
+  29: 
+  30: const AuthContext = createContext<AuthContextType | undefined>(
+  31:   undefined
+  32: );
+  33: 
+  34: const getValidRole = (value: unknown): UserRole | null => {
+  35:   if (
+  36:     value === "user" ||
+  37:     value === "admin" ||
+  38:     value === "super_admin" ||
+  39:     value === "co_worker" ||
+  40:     value === "worker"
+  41:   ) {
+  42:     return value;
+  43:   }
+  44: 
+  45:   return null;
+  46: };
+  47: 
+  48: export function AuthProvider({
+  49:   children,
+  50: }: {
+  51:   children: React.ReactNode;
+  52: }) {
+  53:   const [session, setSession] = useState<Session | null>(null);
+  54:   const [role, setRole] = useState<UserRole | null>(null);
+  55:   const userId = session?.user?.id;
+  56: 
+  57:   const [sessionLoading, setSessionLoading] = useState(true);
+  58:   const [profileLoading, setProfileLoading] = useState(false);
+  59: 
+  60:   const profileRequestId = useRef(0);
+  61: 
+  62:   // Get the current session and listen for authentication changes.
+  63:   useEffect(() => {
+  64:     let mounted = true;
+  65:     let authEventReceived = false;
+  66: 
+  67:     const {
+  68:       data: { subscription },
+  69:     } = supabase.auth.onAuthStateChange((_event, newSession) => {
+  70:       authEventReceived = true;
+  71: 
+  72:       if (!mounted) return;
+  73: 
+  74:       setSession(newSession);
+  75:       setSessionLoading(false);
+  76:     });
+  77: 
+  78:     supabase.auth
+  79:       .getSession()
+  80:       .then(({ data, error }) => {
+  81:         if (!mounted || authEventReceived) return;
+  82: 
+  83:         if (error) {
+  84:           console.error("Session error:", error.message);
+  85:           setSession(null);
+  86:         } else {
+  87:           setSession(data.session);
+  88:         }
+  89: 
+  90:         setSessionLoading(false);
+  91:       })
+  92:       .catch((error: unknown) => {
+  93:         if (!mounted || authEventReceived) return;
+  94: 
+  95:         console.error("Session loading error:", error);
+  96:         setSession(null);
+  97:         setSessionLoading(false);
+  98:       });
+  99: 
+ 100:     return () => {
+ 101:       mounted = false;
+ 102:       subscription.unsubscribe();
+ 103:     };
+ 104:   }, []);
+ 105: 
+ 106:   // Load the role belonging to the authenticated account.
+ 107:   useEffect(() => {
+ 108:     let active = true;
+ 109:     const requestId = ++profileRequestId.current;
+ 110: 
+ 111:     async function loadProfile() {
+ 112:       if (!userId) {
+ 113:         setRole(null);
+ 114:         setProfileLoading(false);
+ 115:         return;
+ 116:       }
+ 117: 
+ 118:       setRole(null);
+ 119:       setProfileLoading(true);
+ 120: 
+ 121:       try {
+ 122:         const { data, error } = await supabase
+ 123:           .from("profiles")
+ 124:           .select("role")
+ 125:           .eq("id", userId)
+ 126:           .single();
+ 127: 
+ 128:         if (!active || requestId !== profileRequestId.current) {
+ 129:           return;
+ 130:         }
+ 131: 
+ 132:         if (error) {
+ 133:           console.error("Profile loading error:", error.message);
+ 134:           setRole(null);
+ 135:           return;
+ 136:         }
+ 137: 
+ 138:         setRole(getValidRole(data?.role));
+ 139:       } catch (error) {
+ 140:         if (!active || requestId !== profileRequestId.current) {
+ 141:           return;
+ 142:         }
+ 143: 
+ 144:         console.error("Unexpected profile error:", error);
+ 145:         setRole(null);
+ 146:       } finally {
+ 147:         if (active && requestId === profileRequestId.current) {
+ 148:           setProfileLoading(false);
+ 149:         }
+ 150:       }
+ 151:     }
+ 152: 
+ 153:     void loadProfile();
+ 154: 
+ 155:     return () => {
+ 156:       active = false;
+ 157:     };
+ 158:   }, [userId]);
+ 159: 
+ 160:   // Manually refresh the current user's profile role.
+ 161:   const refreshProfile = useCallback(async () => {
+ 162:     if (!userId) {
+ 163:       setRole(null);
+ 164:       setProfileLoading(false);
+ 165:       return;
+ 166:     }
+ 167: 
+ 168:     const requestId = ++profileRequestId.current;
+ 169: 
+ 170:     setProfileLoading(true);
+ 171: 
+ 172:     try {
+ 173:       const { data, error } = await supabase
+ 174:         .from("profiles")
+ 175:         .select("role")
+ 176:         .eq("id", userId)
+ 177:         .single();
+ 178: 
+ 179:       if (requestId !== profileRequestId.current) return;
+ 180: 
+ 181:       if (error) {
+ 182:         console.error("Profile refresh error:", error.message);
+ 183:         setRole(null);
+ 184:         return;
+ 185:       }
+ 186: 
+ 187:       setRole(getValidRole(data?.role));
+ 188:     } catch (error) {
+ 189:       if (requestId !== profileRequestId.current) return;
+ 190: 
+ 191:       console.error("Unexpected profile refresh error:", error);
+ 192:       setRole(null);
+ 193:     } finally {
+ 194:       if (requestId === profileRequestId.current) {
+ 195:         setProfileLoading(false);
+ 196:       }
+ 197:     }
+ 198:   }, [userId]);
+ 199: 
+ 200:   // Sign out the authenticated account.
+ 201:   const signOut = useCallback(async () => {
+ 202:     const { error } = await supabase.auth.signOut();
+ 203: 
+ 204:     if (error) {
+ 205:       throw error;
+ 206:     }
+ 207: 
+ 208:     setSession(null);
+ 209:     setRole(null);
+ 210:   }, []);
+ 211: 
+ 212:   const value = useMemo(
+ 213:     () => ({
+ 214:       session,
+ 215:       role,
+ 216:       loading: sessionLoading || profileLoading,
+ 217:       signOut,
+ 218:       refreshProfile,
+ 219:     }),
+ 220:     [
+ 221:       session,
+ 222:       role,
+ 223:       sessionLoading,
+ 224:       profileLoading,
+ 225:       signOut,
+ 226:       refreshProfile,
+ 227:     ]
+ 228:   );
+ 229: 
+ 230:   return (
+ 231:     <AuthContext.Provider value={value}>
+ 232:       {children}
+ 233:     </AuthContext.Provider>
+ 234:   );
+ 235: }
+ 236: 
+ 237: export function useAuth() {
+ 238:   const context = useContext(AuthContext);
+ 239: 
+ 240:   if (!context) {
+ 241:     throw new Error(
+ 242:       "useAuth must be used inside AuthProvider"
+ 243:     );
+ 244:   }
+ 245: 
+ 246:   return context;
+ 247: }
+
+==================================================
+FILE: package.json
+==================================================
+TOTAL LINES: 52
+   1: {
+   2:   "name": "project",
+   3:   "version": "1.0.0",
+   4:   "main": "expo-router/entry",
+   5:   "dependencies": {
+   6:     "@expo/ui": "~58.1.1",
+   7:     "@expo/vector-icons": "^15.0.2",
+   8:     "@react-native-async-storage/async-storage": "2.2.0",
+   9:     "@supabase/supabase-js": "^2.120.0",
+  10:     "expo": "~58.1.2",
+  11:     "expo-constants": "~58.0.16",
+  12:     "expo-device": "~58.0.5",
+  13:     "expo-font": "~58.0.12",
+  14:     "expo-glass-effect": "~58.0.6",
+  15:     "expo-haptics": "~58.0.8",
+  16:     "expo-image": "~58.0.19",
+  17:     "expo-image-picker": "~58.0.10",
+  18:     "expo-linking": "~58.0.17",
+  19:     "expo-router": "~58.0.35",
+  20:     "expo-splash-screen": "~58.0.15",
+  21:     "expo-status-bar": "~58.0.6",
+  22:     "expo-symbols": "~58.0.5",
+  23:     "expo-system-ui": "~58.0.7",
+  24:     "expo-web-browser": "~58.1.0",
+  25:     "react": "19.3.0",
+  26:     "react-dom": "19.3.0",
+  27:     "react-native": "0.88.2",
+  28:     "react-native-gesture-handler": "~3.3.0",
+  29:     "react-native-reanimated": "4.7.1",
+  30:     "react-native-safe-area-context": "~5.11.1",
+  31:     "react-native-screens": "~4.31.0",
+  32:     "react-native-url-polyfill": "^4.0.0",
+  33:     "react-native-web": "~0.21.4",
+  34:     "react-native-worklets": "0.13.0"
+  35:   },
+  36:   "devDependencies": {
+  37:     "@playwright/test": "^1.66.0",
+  38:     "@types/react": "~19.3.0",
+  39:     "eslint": "^9.0.0",
+  40:     "eslint-config-expo": "~58.0.4",
+  41:     "typescript": "~6.0.3"
+  42:   },
+  43:   "scripts": {
+  44:     "start": "expo start",
+  45:     "reset-project": "node ./scripts/reset-project.js",
+  46:     "android": "expo start --android",
+  47:     "ios": "expo start --ios",
+  48:     "web": "expo start --web",
+  49:     "lint": "expo lint"
+  50:   },
+  51:   "private": true
+  52: }
+
+==================================================
+REUSABLE COMPONENT INVENTORY
+==================================================
+.\src\components\CaffeeCard.tsx
+.\src\components\GeeCard.tsx
+.\src\components\GeeGrid.tsx
+.\src\components\HomeHeader.tsx
+.\src\components\InventoryManagementScreen.tsx
+.\src\components\LogoutButton.tsx
+.\src\components\MealItem.tsx
+.\src\components\RecentMeals.tsx
+.\src\components\RecentMealsItem.tsx
+
+==================================================
+THEME AND STYLING FILE INVENTORY
+==================================================
+
+==================================================
+SCHEDULE-RELATED SOURCE REFERENCES
+==================================================
+.\src\app\admin\(tabs)\index.tsx:419: icon="time-outline"
+.\src\app\super-admin\index.tsx:371: icon="time-outline"

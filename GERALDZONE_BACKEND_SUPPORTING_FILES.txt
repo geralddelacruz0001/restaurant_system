@@ -1,0 +1,140 @@
+﻿
+==================================================
+FILE: src/config/env.ts
+==================================================
+   1: import "dotenv/config";
+   2: import { z } from "zod";
+   3: 
+   4: const envSchema = z.object({
+   5:   PORT: z.coerce.number().int().positive().default(4243),
+   6:   SUPABASE_URL: z.string().url(),
+   7:   SUPABASE_PUBLISHABLE_KEY: z.string().min(1),
+   8:   FRONTEND_ORIGINS: z.string().default(
+   9:     "http://localhost:8081,http://localhost:19006,http://localhost:3000"
+  10:   )
+  11: });
+  12: 
+  13: const result = envSchema.safeParse(process.env);
+  14: 
+  15: if (!result.success) {
+  16:   console.error("Backend environment configuration is invalid.");
+  17:   console.error(result.error.flatten().fieldErrors);
+  18:   throw new Error("Invalid backend environment configuration.");
+  19: }
+  20: 
+  21: export const env = result.data;
+  22: 
+  23: export const allowedOrigins = env.FRONTEND_ORIGINS
+  24:   .split(",")
+  25:   .map((origin) => origin.trim())
+  26:   .filter(Boolean);
+[FOUND - 26 lines]
+
+==================================================
+FILE: src/types/express.d.ts
+==================================================
+   1: import type { SupabaseClient } from "@supabase/supabase-js";
+   2: import type { AuthenticatedProfile } from "../middleware/profileContext";
+   3: 
+   4: declare global {
+   5:   namespace Express {
+   6:     interface Request {
+   7:       auth?: {
+   8:         userId: string;
+   9:         email: string | undefined;
+  10:       };
+  11:       supabase?: SupabaseClient;
+  12:       profile?: AuthenticatedProfile;
+  13:     }
+  14:   }
+  15: }
+  16: 
+  17: export {};
+[FOUND - 17 lines]
+
+==================================================
+FILE: src/errors/AppError.ts
+==================================================
+   1: export class AppError extends Error {
+   2:   public readonly statusCode: number;
+   3:   public readonly code: string;
+   4:   public readonly isOperational: boolean;
+   5: 
+   6:   constructor(
+   7:     message: string,
+   8:     statusCode = 500,
+   9:     code = "INTERNAL_SERVER_ERROR"
+  10:   ) {
+  11:     super(message);
+  12: 
+  13:     this.name = "AppError";
+  14:     this.statusCode = statusCode;
+  15:     this.code = code;
+  16:     this.isOperational = true;
+  17: 
+  18:     Error.captureStackTrace?.(this, this.constructor);
+  19:   }
+  20: }
+[FOUND - 20 lines]
+
+==================================================
+FILE: src/errors/AuthenticationError.ts
+==================================================
+   1: import { AppError } from "./AppError";
+   2: 
+   3: export class AuthenticationError extends AppError {
+   4:   constructor(message = "Authentication is required.") {
+   5:     super(message, 401, "UNAUTHORIZED");
+   6:     this.name = "AuthenticationError";
+   7:   }
+   8: }
+[FOUND - 8 lines]
+
+==================================================
+FILE: src/errors/AuthorizationError.ts
+==================================================
+   1: import { AppError } from "./AppError";
+   2: 
+   3: export class AuthorizationError extends AppError {
+   4:   constructor(message = "You are not authorized to perform this action.") {
+   5:     super(message, 403, "FORBIDDEN");
+   6:     this.name = "AuthorizationError";
+   7:   }
+   8: }
+[FOUND - 8 lines]
+
+==================================================
+FILE: src/errors/NotFoundError.ts
+==================================================
+   1: import { AppError } from "./AppError";
+   2: 
+   3: export class NotFoundError extends AppError {
+   4:   constructor(message = "The requested resource was not found.") {
+   5:     super(message, 404, "NOT_FOUND");
+   6:     this.name = "NotFoundError";
+   7:   }
+   8: }
+[FOUND - 8 lines]
+
+==================================================
+FILE: src/errors/ValidationError.ts
+==================================================
+   1: import { AppError } from "./AppError";
+   2: 
+   3: export class ValidationError extends AppError {
+   4:   constructor(message = "The submitted data is invalid.") {
+   5:     super(message, 422, "VALIDATION_ERROR");
+   6:     this.name = "ValidationError";
+   7:   }
+   8: }
+[FOUND - 8 lines]
+
+==================================================
+FILE: src/errors/index.ts
+==================================================
+   1: export { AppError } from "./AppError";
+   2: export { AuthenticationError } from "./AuthenticationError";
+   3: export { AuthorizationError } from "./AuthorizationError";
+   4: export { NotFoundError } from "./NotFoundError";
+   5: export { ValidationError } from "./ValidationError";
+[FOUND - 5 lines]

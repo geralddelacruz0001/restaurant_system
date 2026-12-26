@@ -1,0 +1,203 @@
+
+// import { Redirect, Stack, useSegments } from "expo-router";
+// import {
+//   ActivityIndicator,
+//   StyleSheet,
+//   Text,
+//   TouchableOpacity,
+//   View,
+// } from "react-native";
+
+// import { useAuth } from "../../contexts/AuthContext";
+
+// export default function UserLayout() {
+//   const { session, role, loading, signOut } = useAuth();
+//   const segments = useSegments();
+//   const isApiTestRoute = segments[1] === "api-test";
+
+//   if (loading) {
+//     return (
+//       <View style={styles.center}>
+//         <ActivityIndicator size="large" color="#FFD700" />
+//         <Text style={styles.message}>
+//           Verifying customer access...
+//         </Text>
+//       </View>
+//     );
+//   }
+
+//   if (role !== "user" && !isApiTestRoute) {
+//   return <Redirect href="/user/api-test" />;
+//   }
+
+//   if (!session) {
+//     return <Redirect href="/login" />;
+//   }
+
+//   if (role === "admin") {
+//     return <Redirect href="/admin" />;
+//   }
+
+//   if (role === "super_admin") {
+//     return <Redirect href="/super-admin" />;
+//   }
+
+//   if (role !== "user") {
+//     return (
+//       <View style={styles.center}>
+//         <Text style={styles.deniedTitle}>ACCESS DENIED</Text>
+
+//         <Text style={styles.message}>
+//           Your account does not have Customer permission.
+//         </Text>
+
+//         <TouchableOpacity
+//           style={styles.button}
+//           onPress={() => {
+//             void signOut().catch((error) => {
+//               console.error("Sign out error:", error);
+//             });
+//           }}
+//         >
+//           <Text style={styles.buttonText}>Sign Out</Text>
+//         </TouchableOpacity>
+//       </View>
+//     );
+//   }
+
+//   return (
+//     <Stack screenOptions={{ headerShown: false }}>
+//       <Stack.Screen name="(tabs)" />
+//       <Stack.Screen name="api-test" />
+//     </Stack>
+//   );
+// }
+
+// const styles = StyleSheet.create({
+//   center: {
+//     flex: 1,
+//     backgroundColor: "#080D0B",
+//     justifyContent: "center",
+//     alignItems: "center",
+//     padding: 25,
+//   },
+//   message: {
+//     color: "#AAAAAA",
+//     fontSize: 13,
+//     textAlign: "center",
+//     marginTop: 12,
+//   },
+//   deniedTitle: {
+//     color: "#FF5555",
+//     fontSize: 25,
+//     fontWeight: "bold",
+//   },
+//   button: {
+//     backgroundColor: "#1a1912",
+//     width: 120,
+//     height: 40,
+//     borderRadius: 30,
+//     borderWidth: 1,
+//     borderColor: "#FFD700",
+//     alignItems: "center",
+//     justifyContent: "center",
+//     marginTop: 25,
+//   },
+//   buttonText: {
+//     color: "#FFD700",
+//     fontSize: 12,
+//     fontWeight: "bold",
+//   },
+// });
+
+
+
+
+
+
+import { Redirect, Stack, useSegments } from "expo-router";
+import {
+  ActivityIndicator,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
+
+import { useAuth } from "../../contexts/AuthContext";
+
+export default function UserLayout() {
+  const { session, role, loading } = useAuth();
+
+  const segments = useSegments();
+  const isApiTestRoute = (segments as string[]).includes("api-test");
+  console.log("GERALDZONE ROUTE DEBUG:", {
+    segments,
+    role,
+    isApiTestRoute,
+  });
+
+  // 1. Wait until authentication is checked.
+  if (loading) {
+    return (
+      <View style={styles.center}>
+        <ActivityIndicator size="large" color="#FFD700" />
+        <Text style={styles.message}>
+          Verifying customer access...
+        </Text>
+      </View>
+    );
+  }
+
+  // 2. No active session: go to login.
+  if (!session) {
+    return <Redirect href="/login" />;
+  }
+
+  // 3. Admin: go to Admin dashboard.
+  // if (role === "admin") {
+  //   return <Redirect href="/admin" />;
+  // }
+
+  // // 4. Super Admin: go to Super Admin dashboard.
+  // if (role === "super_admin") {
+  //   return <Redirect href="/super-admin" />;
+  // }
+
+  if (!isApiTestRoute && role === "admin") {
+    return <Redirect href="/admin" />;
+  }
+
+  if (!isApiTestRoute && role === "super_admin") {
+    return <Redirect href="/super-admin" />;
+  }
+
+  // 5. Other roles: open API Test first.
+  // Allow API Test route itself to render.
+  if (role !== "user" && !isApiTestRoute) {
+    return <Redirect href="/user/api-test" />;
+  }
+
+  // 6. Render User routes and API Test route.
+  return (
+    <Stack screenOptions={{ headerShown: false }}>
+      <Stack.Screen name="(tabs)" />
+      <Stack.Screen name="api-test" />
+    </Stack>
+  );
+}
+
+const styles = StyleSheet.create({
+  center: {
+    flex: 1,
+    backgroundColor: "#080D0B",
+    justifyContent: "center",
+    alignItems: "center",
+    padding: 25,
+  },
+  message: {
+    color: "#AAAAAA",
+    fontSize: 13,
+    textAlign: "center",
+    marginTop: 12,
+  },
+});

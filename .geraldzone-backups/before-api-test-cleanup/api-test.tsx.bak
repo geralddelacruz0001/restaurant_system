@@ -1,0 +1,222 @@
+import { useState } from "react";
+import {
+  ActivityIndicator,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
+
+import { API_BASE_URL, ApiError } from "../../lib/api";
+import {
+  getBranches,
+  getCurrentUser,
+  type BranchesResponse,
+  type CurrentUserResponse,
+} from "../../lib/geraldZoneApi";
+
+function errorMessage(error: unknown): string {
+  if (error instanceof ApiError) {
+    return `HTTP ${error.status}: ${error.message}`;
+  }
+
+  if (error instanceof Error) {
+    return error.message;
+  }
+
+  return "An unexpected error occurred.";
+}
+
+export default function ApiTestScreen() {
+  const [loading, setLoading] = useState(false);
+  const [user, setUser] = useState<CurrentUserResponse | null>(null);
+  const [branches, setBranches] = useState<BranchesResponse | null>(null);
+  const [userError, setUserError] = useState("");
+  const [branchesError, setBranchesError] = useState("");
+
+  async function runApiTests() {
+    setLoading(true);
+    setUser(null);
+    setBranches(null);
+    setUserError("");
+    setBranchesError("");
+
+    try {
+      const result = await getCurrentUser();
+      setUser(result);
+    } catch (error) {
+      setUserError(errorMessage(error));
+    }
+
+    try {
+      const result = await getBranches();
+      setBranches(result);
+    } catch (error) {
+      setBranchesError(errorMessage(error));
+    }
+
+    setLoading(false);
+  }
+
+  return (
+    <ScrollView style={styles.container} contentContainerStyle={styles.content}>
+      <Text style={styles.title}>GERALDZONE API TEST</Text>
+
+      <Text style={styles.subtitle}>
+        Authenticated backend connection test
+      </Text>
+
+      <View style={styles.card}>
+        <Text style={styles.label}>BACKEND URL</Text>
+        <Text style={styles.value}>{API_BASE_URL}</Text>
+      </View>
+
+      <Pressable
+        style={styles.button}
+        onPress={() => void runApiTests()}
+        disabled={loading}
+      >
+        {loading ? (
+          <ActivityIndicator color="#080D0B" />
+        ) : (
+          <Text style={styles.buttonText}>RUN API TESTS</Text>
+        )}
+      </Pressable>
+
+      <View style={styles.card}>
+        <Text style={styles.sectionTitle}>1. CURRENT USER (/api/me)</Text>
+
+        {userError ? (
+          <Text style={styles.error}>{userError}</Text>
+        ) : user ? (
+          <>
+            <Text style={styles.success}>SUCCESS</Text>
+            <Text style={styles.value}>User ID: {user.user.id}</Text>
+            <Text style={styles.value}>
+              Role: {user.profile.role}
+            </Text>
+            <Text style={styles.value}>
+              Branch ID: {user.profile.branchId ?? "None"}
+            </Text>
+            <Text style={styles.value}>
+              Full Name: {user.profile.fullName}
+            </Text>
+          </>
+        ) : (
+          <Text style={styles.muted}>Not tested yet.</Text>
+        )}
+      </View>
+
+      <View style={styles.card}>
+        <Text style={styles.sectionTitle}>2. BRANCHES (/api/branches)</Text>
+
+        {branchesError ? (
+          <Text style={styles.error}>{branchesError}</Text>
+        ) : branches ? (
+          <>
+            <Text style={styles.success}>
+              SUCCESS — {branches.branches.length} branch(es)
+            </Text>
+
+            {branches.branches.map((branch) => (
+              <View key={branch.id} style={styles.branch}>
+                <Text style={styles.value}>
+                  {branch.name} (ID: {branch.id})
+                </Text>
+                <Text style={styles.muted}>
+                  {branch.address || "No address"}
+                </Text>
+                <Text style={styles.muted}>
+                  Status: {branch.is_active ? "Active" : "Inactive"}
+                </Text>
+              </View>
+            ))}
+          </>
+        ) : (
+          <Text style={styles.muted}>Not tested yet.</Text>
+        )}
+      </View>
+    </ScrollView>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: "#080D0B",
+  },
+  content: {
+    padding: 22,
+    paddingTop: 45,
+    paddingBottom: 50,
+  },
+  title: {
+    color: "#FFD700",
+    fontSize: 23,
+    fontWeight: "900",
+  },
+  subtitle: {
+    color: "#AAAAAA",
+    marginTop: 8,
+    marginBottom: 24,
+  },
+  card: {
+    backgroundColor: "#101914",
+    borderWidth: 1,
+    borderColor: "#333333",
+    borderRadius: 14,
+    padding: 16,
+    marginTop: 16,
+  },
+  label: {
+    color: "#AAAAAA",
+    fontSize: 11,
+    fontWeight: "bold",
+  },
+  sectionTitle: {
+    color: "#FFD700",
+    fontSize: 14,
+    fontWeight: "bold",
+    marginBottom: 12,
+  },
+  value: {
+    color: "#FFFFFF",
+    fontSize: 13,
+    marginTop: 7,
+  },
+  muted: {
+    color: "#999999",
+    fontSize: 12,
+    marginTop: 7,
+  },
+  success: {
+    color: "#00E676",
+    fontSize: 13,
+    fontWeight: "bold",
+  },
+  error: {
+    color: "#FF6666",
+    fontSize: 13,
+  },
+  button: {
+    backgroundColor: "#FFD700",
+    borderRadius: 30,
+    padding: 15,
+    alignItems: "center",
+    justifyContent: "center",
+    marginTop: 22,
+    minHeight: 48,
+  },
+  buttonText: {
+    color: "#080D0B",
+    fontWeight: "900",
+    fontSize: 13,
+  },
+  branch: {
+    borderTopWidth: 1,
+    borderTopColor: "#333333",
+    marginTop: 12,
+    paddingTop: 12,
+  },
+});

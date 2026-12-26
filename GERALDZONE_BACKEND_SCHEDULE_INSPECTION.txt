@@ -1,0 +1,1790 @@
+﻿GERALDZONE BACKEND SCHEDULE API INSPECTION
+Generated: 2026-12-24 13:40:11
+Project: C:\Users\Startklar\project\native\testing_pro\my-app\project
+Mode: READ ONLY
+
+========== STEP 1: BACKEND SOURCE INVENTORY ==========
+src\app.ts | 1175 bytes
+src\config\env.ts | 756 bytes
+src\errors\AppError.ts | 452 bytes
+src\errors\AuthenticationError.ts | 239 bytes
+src\errors\AuthorizationError.ts | 253 bytes
+src\errors\index.ts | 265 bytes
+src\errors\NotFoundError.ts | 234 bytes
+src\errors\ValidationError.ts | 238 bytes
+src\lib\branchAuthorization.test.ts | 2558 bytes
+src\lib\branchAuthorization.ts | 1587 bytes
+src\lib\supabase.ts | 481 bytes
+src\middleware\auth.ts | 1201 bytes
+src\middleware\errorHandler.ts | 595 bytes
+src\middleware\profileContext.test.ts | 6795 bytes
+src\middleware\profileContext.ts | 1969 bytes
+src\routes\branches.test.ts | 3452 bytes
+src\routes\branches.ts | 2155 bytes
+src\routes\health.ts | 274 bytes
+src\routes\me.ts | 592 bytes
+src\server.ts | 374 bytes
+src\types\express.d.ts | 376 bytes
+
+========== STEP 2: PACKAGE AND EXPRESS APP ==========
+
+==========================================================
+FILE: package.json
+==========================================================
+    1: {
+    2:     "name": "geraldzone-backend",
+    3:     "version": "1.0.0",
+    4:     "private": true,
+    5:     "scripts": {
+    6:         "dev": "tsx watch src/server.ts",
+    7:         "build": "tsc",
+    8:         "start": "node dist/server.js",
+    9:         "typecheck": "tsc --noEmit",
+   10:         "test": "tsx --test src/lib/branchAuthorization.test.ts src/middleware/profileContext.test.ts src/routes/branches.test.ts"
+   11:     },
+   12:     "dependencies": {
+   13:         "@supabase/supabase-js": "^2.120.0",
+   14:         "cors": "^2.8.6",
+   15:         "dotenv": "^18.0.10",
+   16:         "express": "^5.3.0",
+   17:         "helmet": "^9.0.0",
+   18:         "zod": "^4.6.7"
+   19:     },
+   20:     "devDependencies": {
+   21:         "@types/cors": "^2.8.19",
+   22:         "@types/express": "^5.0.6",
+   23:         "@types/node": "^26.6.12",
+   24:         "tsx": "^4.23.16",
+   25:         "typescript": "^7.0.2"
+   26:     }
+   27: }
+[END FILE - 27 lines]
+
+==========================================================
+FILE: src/app.ts
+==========================================================
+    1: import cors from "cors";
+    2: import express from "express";
+    3: import helmet from "helmet";
+    4: 
+    5: import { allowedOrigins } from "./config/env";
+    6: import { NotFoundError } from "./errors";
+    7: import { errorHandler } from "./middleware/errorHandler";
+    8: import branchesRouter from "./routes/branches";
+    9: import healthRouter from "./routes/health";
+   10: import meRouter from "./routes/me";
+   11: const app = express();
+   12: 
+   13: app.disable("x-powered-by");
+   14: 
+   15: app.use(helmet());
+   16: 
+   17: app.use(cors({
+   18:   origin: (origin, callback) => {
+   19:     if (!origin || allowedOrigins.includes(origin)) {
+   20:       callback(null, true);
+   21:       return;
+   22:     }
+   23: 
+   24:     callback(new Error("Origin not allowed."));
+   25:   }
+   26: }));
+   27: 
+   28: app.use(express.json({ limit: "1mb" }));
+   29: 
+   30: app.get("/", (_req, res) => {
+   31:   res.json({
+   32:     success: true,
+   33:     service: "GeraldZone Backend",
+   34:     message: "API is ready."
+   35:   });
+   36: });
+   37: 
+   38: app.use("/api/health", healthRouter);
+   39: app.use("/api/me", meRouter);
+   40: app.use("/api/branches", branchesRouter);
+   41: 
+   42: 
+   43: // Convert unmatched routes into the shared error format.
+   44: app.use((_req, _res, next) => {
+   45:   next(new NotFoundError("API endpoint not found."));
+   46: });
+   47: 
+   48: // Express error handler must remain last.
+   49: app.use(errorHandler);
+   50: 
+   51: export default app;
+[END FILE - 51 lines]
+
+==========================================================
+FILE: src/server.ts
+==========================================================
+    1: import app from "./app";
+    2: import { env } from "./config/env";
+    3: 
+    4: app.listen(env.PORT, "0.0.0.0", () => {
+    5:   console.log("-----------------------------------");
+    6:   console.log("GERALDZONE BACKEND");
+    7:   console.log(`Server running on port ${env.PORT}`);
+    8:   console.log(`Health: http://localhost:${env.PORT}/api/health`);
+    9:   console.log("-----------------------------------");
+   10: });
+[END FILE - 10 lines]
+
+========== STEP 3: AUTH AND PROFILE MIDDLEWARE ==========
+
+==========================================================
+FILE: src\middleware\auth.ts
+==========================================================
+    1: import type { RequestHandler } from "express";
+    2: import { createUserSupabaseClient } from "../lib/supabase";
+    3: 
+    4: export const requireAuth: RequestHandler = async (
+    5:   req,
+    6:   res,
+    7:   next
+    8: ) => {
+    9:   try {
+   10:     const authorization = req.headers.authorization;
+   11: 
+   12:     if (!authorization?.startsWith("Bearer ")) {
+   13:       res.status(401).json({
+   14:         success: false,
+   15:         message: "Authentication token is required."
+   16:       });
+   17:       return;
+   18:     }
+   19: 
+   20:     const token = authorization.slice(7).trim();
+   21: 
+   22:     if (!token) {
+   23:       res.status(401).json({
+   24:         success: false,
+   25:         message: "Invalid authentication token."
+   26:       });
+   27:       return;
+   28:     }
+   29: 
+   30:     const supabase = createUserSupabaseClient(token);
+   31: 
+   32:     const {
+   33:       data: { user },
+   34:       error
+   35:     } = await supabase.auth.getUser(token);
+   36: 
+   37:     if (error || !user) {
+   38:       res.status(401).json({
+   39:         success: false,
+   40:         message: "Invalid or expired authentication token."
+   41:       });
+   42:       return;
+   43:     }
+   44: 
+   45:     req.auth = {
+   46:       userId: user.id,
+   47:       email: user.email
+   48:     };
+   49: 
+   50:     req.supabase = supabase;
+   51: 
+   52:     next();
+   53:   } catch {
+   54:     res.status(401).json({
+   55:       success: false,
+   56:       message: "Authentication could not be verified."
+   57:     });
+   58:   }
+   59: };
+[END FILE - 59 lines]
+
+==========================================================
+FILE: src\middleware\errorHandler.ts
+==========================================================
+    1: import type { ErrorRequestHandler } from "express";
+    2: import { AppError } from "../errors";
+    3: 
+    4: export const errorHandler: ErrorRequestHandler = (
+    5:   error,
+    6:   _req,
+    7:   res,
+    8:   _next
+    9: ) => {
+   10:   if (error instanceof AppError) {
+   11:     res.status(error.statusCode).json({
+   12:       success: false,
+   13:       message: error.message,
+   14:       code: error.code
+   15:     });
+   16:     return;
+   17:   }
+   18: 
+   19:   // Keep internal error details out of API responses.
+   20:   console.error("Unhandled backend error:", error);
+   21: 
+   22:   res.status(500).json({
+   23:     success: false,
+   24:     message: "Internal server error.",
+   25:     code: "INTERNAL_SERVER_ERROR"
+   26:   });
+   27: };
+[END FILE - 27 lines]
+
+==========================================================
+FILE: src\middleware\profileContext.test.ts
+==========================================================
+    1: 
+    2: import assert from "node:assert/strict";
+    3: import { test } from "node:test";
+    4: import type { Request, Response, NextFunction } from "express";
+    5: import { loadProfileContext } from "./profileContext";
+    6: 
+    7: const USER_ID = "test-user-id";
+    8: 
+    9: interface MockProfile {
+   10:   id: string;
+   11:   full_name: string | null;
+   12:   role: string;
+   13:   branch_id: number | null;
+   14: }
+   15: 
+   16: interface HarnessOptions {
+   17:   profile?: MockProfile | null;
+   18:   queryError?: { message: string } | null;
+   19:   authenticated?: boolean;
+   20: }
+   21: 
+   22: function createHarness(options: HarnessOptions = {}) {
+   23:   const calls: {
+   24:     table?: string;
+   25:     select?: string;
+   26:     eqColumn?: string;
+   27:     eqValue?: string;
+   28:   } = {};
+   29: 
+   30:   let nextError: unknown;
+   31: 
+   32:   const query = {
+   33:     select(columns: string) {
+   34:       calls.select = columns;
+   35:       return query;
+   36:     },
+   37: 
+   38:     eq(column: string, value: string) {
+   39:       calls.eqColumn = column;
+   40:       calls.eqValue = value;
+   41:       return query;
+   42:     },
+   43: 
+   44:     async maybeSingle() {
+   45:       return {
+   46:         data: options.profile ?? null,
+   47:         error: options.queryError ?? null
+   48:       };
+   49:     }
+   50:   };
+   51: 
+   52:   const supabase = {
+   53:     from(table: string) {
+   54:       calls.table = table;
+   55:       return query;
+   56:     }
+   57:   };
+   58: 
+   59:   const req = {
+   60:     auth: options.authenticated === false
+   61:       ? undefined
+   62:       : {
+   63:           userId: USER_ID,
+   64:           email: "test@example.com"
+   65:         },
+   66:     supabase
+   67:   } as unknown as Request;
+   68: 
+   69:   const res = {} as Response;
+   70: 
+   71:   const next: NextFunction = (error?: unknown) => {
+   72:     nextError = error;
+   73:   };
+   74: 
+   75:   return {
+   76:     req,
+   77:     res,
+   78:     next,
+   79:     calls,
+   80:     getNextError: () => nextError
+   81:   };
+   82: }
+   83: 
+   84: test("allows customer profile without a branch assignment", async () => {
+   85:   const harness = createHarness({
+   86:     profile: {
+   87:       id: USER_ID,
+   88:       full_name: "Customer",
+   89:       role: "user",
+   90:       branch_id: null
+   91:     }
+   92:   });
+   93: 
+   94:   await loadProfileContext(
+   95:     harness.req,
+   96:     harness.res,
+   97:     harness.next
+   98:   );
+   99: 
+  100:   assert.equal(harness.getNextError(), undefined);
+  101:   assert.equal(harness.req.profile?.role, "user");
+  102:   assert.equal(harness.req.profile?.branchId, null);
+  103: });
+  104: 
+  105: test("allows Branch Admin with a valid branch assignment", async () => {
+  106:   const harness = createHarness({
+  107:     profile: {
+  108:       id: USER_ID,
+  109:       full_name: "Branch Admin",
+  110:       role: "admin",
+  111:       branch_id: 1
+  112:     }
+  113:   });
+  114: 
+  115:   await loadProfileContext(
+  116:     harness.req,
+  117:     harness.res,
+  118:     harness.next
+  119:   );
+  120: 
+  121:   assert.equal(harness.getNextError(), undefined);
+  122:   assert.equal(harness.req.profile?.role, "admin");
+  123:   assert.equal(harness.req.profile?.branchId, 1);
+  124: });
+  125: 
+  126: test("allows Super Admin without a branch assignment", async () => {
+  127:   const harness = createHarness({
+  128:     profile: {
+  129:       id: USER_ID,
+  130:       full_name: "Super Admin",
+  131:       role: "super_admin",
+  132:       branch_id: null
+  133:     }
+  134:   });
+  135: 
+  136:   await loadProfileContext(
+  137:     harness.req,
+  138:     harness.res,
+  139:     harness.next
+  140:   );
+  141: 
+  142:   assert.equal(harness.getNextError(), undefined);
+  143:   assert.equal(harness.req.profile?.role, "super_admin");
+  144:   assert.equal(harness.req.profile?.branchId, null);
+  145: });
+  146: 
+  147: test("rejects a missing profile", async () => {
+  148:   const harness = createHarness({
+  149:     profile: null
+  150:   });
+  151: 
+  152:   await loadProfileContext(
+  153:     harness.req,
+  154:     harness.res,
+  155:     harness.next
+  156:   );
+  157: 
+  158:   assert.ok(harness.getNextError());
+  159: });
+  160: 
+  161: test("rejects an unsupported role", async () => {
+  162:   const harness = createHarness({
+  163:     profile: {
+  164:       id: USER_ID,
+  165:       full_name: "Unknown",
+  166:       role: "owner",
+  167:       branch_id: null
+  168:     }
+  169:   });
+  170: 
+  171:   await loadProfileContext(
+  172:     harness.req,
+  173:     harness.res,
+  174:     harness.next
+  175:   );
+  176: 
+  177:   assert.ok(harness.getNextError());
+  178: });
+  179: 
+  180: test("passes database query errors to next middleware", async () => {
+  181:   const harness = createHarness({
+  182:     queryError: {
+  183:       message: "Database query failed"
+  184:     }
+  185:   });
+  186: 
+  187:   await loadProfileContext(
+  188:     harness.req,
+  189:     harness.res,
+  190:     harness.next
+  191:   );
+  192: 
+  193:   assert.ok(harness.getNextError() instanceof Error);
+  194:   assert.equal(
+  195:     (harness.getNextError() as Error).message,
+  196:     "Unable to load authenticated profile."
+  197:   );
+  198: });
+  199: 
+  200: test("queries using the authenticated user ID and branch_id", async () => {
+  201:   const harness = createHarness({
+  202:     profile: {
+  203:       id: USER_ID,
+  204:       full_name: "Test User",
+  205:       role: "admin",
+  206:       branch_id: 1
+  207:     }
+  208:   });
+  209: 
+  210:   await loadProfileContext(
+  211:     harness.req,
+  212:     harness.res,
+  213:     harness.next
+  214:   );
+  215: 
+  216:   assert.equal(harness.calls.table, "profiles");
+  217:   assert.equal(
+  218:     harness.calls.select,
+  219:     "id, full_name, role, branch_id"
+  220:   );
+  221:   assert.equal(harness.calls.eqColumn, "id");
+  222:   assert.equal(harness.calls.eqValue, USER_ID);
+  223: });
+  224: 
+  225: test("rejects a request without authentication", async () => {
+  226:   const harness = createHarness({
+  227:     authenticated: false
+  228:   });
+  229: 
+  230:   await loadProfileContext(
+  231:     harness.req,
+  232:     harness.res,
+  233:     harness.next
+  234:   );
+  235: 
+  236:   assert.ok(harness.getNextError());
+  237: });
+  238: 
+  239: test("allows Co-worker with a valid branch assignment", async () => {
+  240:   const harness = createHarness({
+  241:     profile: {
+  242:       id: USER_ID,
+  243:       full_name: "Co-worker",
+  244:       role: "co_worker",
+  245:       branch_id: 1
+  246:     }
+  247:   });
+  248: 
+  249:   await loadProfileContext(
+  250:     harness.req,
+  251:     harness.res,
+  252:     harness.next
+  253:   );
+  254: 
+  255:   assert.equal(harness.getNextError(), undefined);
+  256:   assert.equal(harness.req.profile?.role, "co_worker");
+  257:   assert.equal(harness.req.profile?.branchId, 1);
+  258: });
+  259: 
+  260: test("allows Worker with a valid branch assignment", async () => {
+  261:   const harness = createHarness({
+  262:     profile: {
+  263:       id: USER_ID,
+  264:       full_name: "Worker",
+  265:       role: "worker",
+  266:       branch_id: 1
+  267:     }
+  268:   });
+  269: 
+  270:   await loadProfileContext(
+  271:     harness.req,
+  272:     harness.res,
+  273:     harness.next
+  274:   );
+  275: 
+  276:   assert.equal(harness.getNextError(), undefined);
+  277:   assert.equal(harness.req.profile?.role, "worker");
+  278:   assert.equal(harness.req.profile?.branchId, 1);
+  279: });
+  280: 
+  281: test("rejects staff without a branch assignment", async () => {
+  282:   const roles = ["admin", "co_worker", "worker"];
+  283: 
+  284:   for (const role of roles) {
+  285:     const harness = createHarness({
+  286:       profile: {
+  287:         id: USER_ID,
+  288:         full_name: "Unassigned Staff",
+  289:         role,
+  290:         branch_id: null
+  291:       }
+  292:     });
+  293: 
+  294:     await loadProfileContext(
+  295:       harness.req,
+  296:       harness.res,
+  297:       harness.next
+  298:     );
+  299: 
+  300:     assert.ok(
+  301:       harness.getNextError(),
+  302:       `${role} without branch assignment should be rejected`
+  303:     );
+  304:   }
+  305: });
+  306: 
+  307: test("rejects an invalid branch assignment", async () => {
+  308:   const invalidBranchIds = [0, -1, 1.5, Number.MAX_SAFE_INTEGER + 1];
+  309: 
+  310:   for (const branchId of invalidBranchIds) {
+  311:     const harness = createHarness({
+  312:       profile: {
+  313:         id: USER_ID,
+  314:         full_name: "Invalid Branch",
+  315:         role: "admin",
+  316:         branch_id: branchId
+  317:       }
+  318:     });
+  319: 
+  320:     await loadProfileContext(
+  321:       harness.req,
+  322:       harness.res,
+  323:       harness.next
+  324:     );
+  325: 
+  326:     assert.ok(
+  327:       harness.getNextError(),
+  328:       `Branch ID ${branchId} should be rejected`
+  329:     );
+  330:   }
+  331: });
+[END FILE - 331 lines]
+
+==========================================================
+FILE: src\middleware\profileContext.ts
+==========================================================
+    1: 
+    2: import type { RequestHandler } from "express";
+    3: import {
+    4:   AuthenticationError,
+    5:   AuthorizationError
+    6: } from "../errors";
+    7: 
+    8: const allowedRoles = [
+    9:   "user",
+   10:   "admin",
+   11:   "super_admin",
+   12:   "co_worker",
+   13:   "worker"
+   14: ] as const;
+   15: 
+   16: export type ProfileRole = typeof allowedRoles[number];
+   17: 
+   18: export interface AuthenticatedProfile {
+   19:   id: string;
+   20:   fullName: string | null;
+   21:   role: ProfileRole;
+   22:   branchId: number | null;
+   23: }
+   24: 
+   25: export const loadProfileContext: RequestHandler = async (
+   26:   req,
+   27:   _res,
+   28:   next
+   29: ) => {
+   30:   try {
+   31:     if (!req.auth || !req.supabase) {
+   32:       throw new AuthenticationError(
+   33:         "Authentication is required."
+   34:       );
+   35:     }
+   36: 
+   37:     const { data: profile, error } = await req.supabase
+   38:       .from("profiles")
+   39:       .select("id, full_name, role, branch_id")
+   40:       .eq("id", req.auth.userId)
+   41:       .maybeSingle();
+   42: 
+   43:     if (error) {
+   44:       throw new Error("Unable to load authenticated profile.");
+   45:     }
+   46: 
+   47:     if (!profile) {
+   48:       throw new AuthenticationError(
+   49:         "Authenticated user profile was not found."
+   50:       );
+   51:     }
+   52: 
+   53:     if (
+   54:       !allowedRoles.includes(profile.role as ProfileRole)
+   55:     ) {
+   56:       throw new AuthorizationError(
+   57:         "Your account has an unsupported role."
+   58:       );
+   59:     }
+   60: 
+   61:     const role = profile.role as ProfileRole;
+   62:     const rawBranchId = profile.branch_id;
+   63: 
+   64:     const branchId =
+   65:       rawBranchId === null
+   66:         ? null
+   67:         : Number(rawBranchId);
+   68: 
+   69:     if (
+   70:       branchId !== null &&
+   71:       (!Number.isSafeInteger(branchId) || branchId <= 0)
+   72:     ) {
+   73:       throw new AuthorizationError(
+   74:         "Your account has an invalid branch assignment."
+   75:       );
+   76:     }
+   77: 
+   78:     if (
+   79:       role !== "super_admin" &&
+   80:       role !== "user" &&
+   81:       branchId === null
+   82:     ) {
+   83:       throw new AuthorizationError(
+   84:         "Staff account has no branch assignment."
+   85:       );
+   86:     }
+   87: 
+   88:     req.profile = {
+   89:       id: profile.id,
+   90:       fullName: profile.full_name,
+   91:       role,
+   92:       branchId
+   93:     };
+   94: 
+   95:     next();
+   96:   } catch (error) {
+   97:     next(error);
+   98:   }
+   99: };
+[END FILE - 99 lines]
+
+========== STEP 4: ROUTES AND SUPABASE CLIENT ==========
+
+==========================================================
+FILE: src\routes\branches.test.ts
+==========================================================
+    1: import type { NextFunction, Request, Response } from "express";
+    2: import assert from "node:assert/strict";
+    3: import { test } from "node:test";
+    4: 
+    5: import { listBranchesHandler } from "./branches";
+    6: 
+    7: const sampleBranches = [
+    8:   {
+    9:     id: 1,
+   10:     name: "GeraldZone Main Branch",
+   11:     address: "Pineda Subdivision, Dau, Mabalacat City, Pampanga",
+   12:     is_active: true,
+   13:     created_at: "2026-12-15T05:41:24.277Z"
+   14:   }
+   15: ];
+   16: 
+   17: function createHarness(options?: {
+   18:   branches?: typeof sampleBranches | null;
+   19:   queryError?: { message: string } | null;
+   20:   authenticated?: boolean;
+   21: }) {
+   22:   let responseStatus = 0;
+   23:   let responseBody: unknown;
+   24:   let nextError: unknown;
+   25: 
+   26:   const query = {
+   27:     select() {
+   28:       return query;
+   29:     },
+   30: 
+   31:     async order() {
+   32:       return {
+   33:         data: options?.branches === undefined
+   34:           ? sampleBranches
+   35:           : options.branches,
+   36:         error: options?.queryError ?? null
+   37:       };
+   38:     }
+   39:   };
+   40: 
+   41:   const supabase = {
+   42:     from(table: string) {
+   43:       assert.equal(table, "branches");
+   44:       return query;
+   45:     }
+   46:   };
+   47: 
+   48:   const req = {
+   49:     supabase: options?.authenticated === false
+   50:       ? undefined
+   51:       : supabase,
+   52:     profile: options?.authenticated === false
+   53:       ? undefined
+   54:       : {
+   55:           id: "test-user",
+   56:           fullName: "Test User",
+   57:           role: "user",
+   58:           branchId: null
+   59:         }
+   60:   } as unknown as Request;
+   61: 
+   62:   const res = {
+   63:     status(code: number) {
+   64:       responseStatus = code;
+   65:       return res;
+   66:     },
+   67: 
+   68:     json(body: unknown) {
+   69:       responseBody = body;
+   70:       return res;
+   71:     }
+   72:   } as unknown as Response;
+   73: 
+   74:   const next: NextFunction = (error?: unknown) => {
+   75:     nextError = error;
+   76:   };
+   77: 
+   78:   return {
+   79:     req,
+   80:     res,
+   81:     next,
+   82:     getStatus: () => responseStatus,
+   83:     getBody: () => responseBody,
+   84:     getNextError: () => nextError
+   85:   };
+   86: }
+   87: 
+   88: test("returns branches successfully", async () => {
+   89:   const harness = createHarness();
+   90: 
+   91:   await listBranchesHandler(
+   92:     harness.req,
+   93:     harness.res,
+   94:     harness.next
+   95:   );
+   96: 
+   97:   assert.equal(harness.getStatus(), 200);
+   98: 
+   99:   assert.deepEqual(harness.getBody(), {
+  100:     success: true,
+  101:     branches: sampleBranches
+  102:   });
+  103: 
+  104:   assert.equal(harness.getNextError(), undefined);
+  105: });
+  106: 
+  107: test("returns an empty array when no branches are returned", async () => {
+  108:   const harness = createHarness({
+  109:     branches: []
+  110:   });
+  111: 
+  112:   await listBranchesHandler(
+  113:     harness.req,
+  114:     harness.res,
+  115:     harness.next
+  116:   );
+  117: 
+  118:   assert.equal(harness.getStatus(), 200);
+  119: 
+  120:   assert.deepEqual(harness.getBody(), {
+  121:     success: true,
+  122:     branches: []
+  123:   });
+  124: });
+  125: 
+  126: test("passes database errors to error middleware", async () => {
+  127:   const harness = createHarness({
+  128:     queryError: {
+  129:       message: "Database unavailable"
+  130:     }
+  131:   });
+  132: 
+  133:   await listBranchesHandler(
+  134:     harness.req,
+  135:     harness.res,
+  136:     harness.next
+  137:   );
+  138: 
+  139:   assert.ok(harness.getNextError() instanceof Error);
+  140: 
+  141:   assert.equal(
+  142:     (harness.getNextError() as Error).message,
+  143:     "Unable to retrieve branches."
+  144:   );
+  145: });
+  146: 
+  147: test("rejects a request without authentication context", async () => {
+  148:   const harness = createHarness({
+  149:     authenticated: false
+  150:   });
+  151: 
+  152:   await listBranchesHandler(
+  153:     harness.req,
+  154:     harness.res,
+  155:     harness.next
+  156:   );
+  157: 
+  158:   assert.equal(harness.getStatus(), 401);
+  159: 
+  160:   assert.deepEqual(harness.getBody(), {
+  161:     success: false,
+  162:     message: "Authentication is required."
+  163:   });
+  164: });
+[END FILE - 164 lines]
+
+==========================================================
+FILE: src\routes\branches.ts
+==========================================================
+    1: 
+    2: // import { Router } from "express";
+    3: // import {
+    4: //     requireAuth
+    5: // } from "../middleware/auth";
+    6: // import {
+    7: //     loadProfileContext
+    8: // } from "../middleware/profileContext";
+    9: 
+   10: // const router = Router();
+   11: 
+   12: // router.get(
+   13: //   "/",
+   14: //   requireAuth,
+   15: //   loadProfileContext,
+   16: //   async (req, res, next) => {
+   17: //     try {
+   18: //       if (!req.supabase || !req.profile) {
+   19: //         res.status(401).json({
+   20: //           success: false,
+   21: //           message: "Authentication is required."
+   22: //         });
+   23: //         return;
+   24: //       }
+   25: 
+   26: //       const {
+   27: //         data: branches,
+   28: //         error
+   29: //       } = await req.supabase
+   30: //         .from("branches")
+   31: //         .select("id, name, address, is_active, created_at")
+   32: //         .order("name", { ascending: true });
+   33: 
+   34: //       if (error) {
+   35: //         throw new Error("Unable to retrieve branches.");
+   36: //       }
+   37: 
+   38: //       res.status(200).json({
+   39: //         success: true,
+   40: //         branches: branches ?? []
+   41: //       });
+   42: //     } catch (error) {
+   43: //       next(error);
+   44: //     }
+   45: //   }
+   46: // );
+   47: 
+   48: // export default router;
+   49: 
+   50: 
+   51: 
+   52: import type { RequestHandler } from "express";
+   53: import { Router } from "express";
+   54: import { requireAuth } from "../middleware/auth";
+   55: import { loadProfileContext } from "../middleware/profileContext";
+   56: 
+   57: export const listBranchesHandler: RequestHandler = async (
+   58:   req,
+   59:   res,
+   60:   next
+   61: ) => {
+   62:   try {
+   63:     if (!req.supabase || !req.profile) {
+   64:       res.status(401).json({
+   65:         success: false,
+   66:         message: "Authentication is required."
+   67:       });
+   68:       return;
+   69:     }
+   70: 
+   71:     const { data: branches, error } = await req.supabase
+   72:       .from("branches")
+   73:       .select("id, name, address, is_active, created_at")
+   74:       .order("name", { ascending: true });
+   75: 
+   76:     if (error) {
+   77:       throw new Error("Unable to retrieve branches.");
+   78:     }
+   79: 
+   80:     res.status(200).json({
+   81:       success: true,
+   82:       branches: branches ?? []
+   83:     });
+   84:   } catch (error) {
+   85:     next(error);
+   86:   }
+   87: };
+   88: 
+   89: const router = Router();
+   90: 
+   91: router.get(
+   92:   "/",
+   93:   requireAuth,
+   94:   loadProfileContext,
+   95:   listBranchesHandler
+   96: );
+   97: 
+   98: export default router;
+[END FILE - 98 lines]
+
+==========================================================
+FILE: src\routes\health.ts
+==========================================================
+    1: import { Router } from "express";
+    2: 
+    3: const router = Router();
+    4: 
+    5: router.get("/", (_req, res) => {
+    6:   res.status(200).json({
+    7:     success: true,
+    8:     service: "GeraldZone Backend",
+    9:     status: "running",
+   10:     timestamp: new Date().toISOString()
+   11:   });
+   12: });
+   13: 
+   14: export default router;
+[END FILE - 14 lines]
+
+==========================================================
+FILE: src\routes\me.ts
+==========================================================
+    1: 
+    2: import { Router } from "express";
+    3: import { requireAuth } from "../middleware/auth";
+    4: import { loadProfileContext } from "../middleware/profileContext";
+    5: 
+    6: const router = Router();
+    7: 
+    8: router.get(
+    9:   "/",
+   10:   requireAuth,
+   11:   loadProfileContext,
+   12:   (req, res) => {
+   13:     res.status(200).json({
+   14:       success: true,
+   15:       user: {
+   16:         id: req.auth?.userId,
+   17:         email: req.auth?.email
+   18:       },
+   19:       profile: {
+   20:         id: req.profile?.id,
+   21:         fullName: req.profile?.fullName,
+   22:         role: req.profile?.role,
+   23:         branchId: req.profile?.branchId
+   24:       }
+   25:     });
+   26:   }
+   27: );
+   28: 
+   29: export default router;
+[END FILE - 29 lines]
+
+==========================================================
+FILE: src\lib\branchAuthorization.test.ts
+==========================================================
+    1: import assert from "node:assert/strict";
+    2: import { test } from "node:test";
+    3: 
+    4: import {
+    5:   assertBranchAccess,
+    6:   assertStaffAssignment,
+    7:   canAccessBranch,
+    8:   type BranchActor
+    9: } from "./branchAuthorization";
+   10: 
+   11: import { AuthorizationError } from "../errors";
+   12: 
+   13: function actor(
+   14:   role: BranchActor["role"],
+   15:   branchId: number | null
+   16: ): BranchActor {
+   17:   return {
+   18:     userId: "test-user",
+   19:     role,
+   20:     branchId
+   21:   };
+   22: }
+   23: 
+   24: test("Super Admin can access any valid branch", () => {
+   25:   assert.equal(canAccessBranch(actor("super_admin", null), 1), true);
+   26:   assert.equal(canAccessBranch(actor("super_admin", null), 999), true);
+   27: });
+   28: 
+   29: test("Branch Admin can access only the assigned branch", () => {
+   30:   assert.equal(canAccessBranch(actor("admin", 10), 10), true);
+   31:   assert.equal(canAccessBranch(actor("admin", 10), 20), false);
+   32: });
+   33: 
+   34: test("Co-worker can access only the assigned branch", () => {
+   35:   assert.equal(canAccessBranch(actor("co_worker", 10), 10), true);
+   36:   assert.equal(canAccessBranch(actor("co_worker", 10), 20), false);
+   37: });
+   38: 
+   39: test("Worker can access only the assigned branch", () => {
+   40:   assert.equal(canAccessBranch(actor("worker", 10), 10), true);
+   41:   assert.equal(canAccessBranch(actor("worker", 10), 20), false);
+   42: });
+   43: 
+   44: test("Customer cannot access staff branch management", () => {
+   45:   assert.equal(canAccessBranch(actor("user", null), 10), false);
+   46: });
+   47: 
+   48: test("Invalid branch IDs are rejected", () => {
+   49:   const owner = actor("super_admin", null);
+   50: 
+   51:   assert.equal(canAccessBranch(owner, 0), false);
+   52:   assert.equal(canAccessBranch(owner, -1), false);
+   53:   assert.equal(canAccessBranch(owner, 1.5), false);
+   54:   assert.equal(canAccessBranch(owner, Number.NaN), false);
+   55: });
+   56: 
+   57: test("Unauthorized branch access throws AuthorizationError", () => {
+   58:   assert.throws(
+   59:     () => assertBranchAccess(actor("admin", 10), 20),
+   60:     AuthorizationError
+   61:   );
+   62: });
+   63: 
+   64: test("Staff without a valid branch assignment is rejected", () => {
+   65:   assert.throws(
+   66:     () => assertStaffAssignment(actor("admin", null)),
+   67:     AuthorizationError
+   68:   );
+   69: 
+   70:   assert.throws(
+   71:     () => assertStaffAssignment(actor("worker", 0)),
+   72:     AuthorizationError
+   73:   );
+   74: });
+   75: 
+   76: test("Assigned staff, Super Admin, and customers pass assignment validation", () => {
+   77:   assert.doesNotThrow(() => assertStaffAssignment(actor("admin", 10)));
+   78:   assert.doesNotThrow(() => assertStaffAssignment(actor("co_worker", 10)));
+   79:   assert.doesNotThrow(() => assertStaffAssignment(actor("worker", 10)));
+   80:   assert.doesNotThrow(() => assertStaffAssignment(actor("super_admin", null)));
+   81:   assert.doesNotThrow(() => assertStaffAssignment(actor("user", null)));
+   82: });
+[END FILE - 82 lines]
+
+==========================================================
+FILE: src\lib\branchAuthorization.ts
+==========================================================
+    1: import { AuthorizationError } from "../errors";
+    2: 
+    3: export type BranchRole =
+    4:   | "super_admin"
+    5:   | "admin"
+    6:   | "co_worker"
+    7:   | "worker"
+    8:   | "user";
+    9: 
+   10: export type BranchId = number;
+   11: 
+   12: export interface BranchActor {
+   13:   userId: string;
+   14:   role: BranchRole;
+   15:   branchId: BranchId | null;
+   16: }
+   17: 
+   18: export function isStaffRole(role: BranchRole): boolean {
+   19:   return (
+   20:     role === "admin" ||
+   21:     role === "co_worker" ||
+   22:     role === "worker"
+   23:   );
+   24: }
+   25: 
+   26: export function canAccessBranch(
+   27:   actor: BranchActor,
+   28:   targetBranchId: BranchId
+   29: ): boolean {
+   30:   if (!Number.isSafeInteger(targetBranchId) || targetBranchId <= 0) {
+   31:     return false;
+   32:   }
+   33: 
+   34:   // Owner can access every valid branch.
+   35:   if (actor.role === "super_admin") {
+   36:     return true;
+   37:   }
+   38: 
+   39:   // Staff can access only their assigned branch.
+   40:   if (isStaffRole(actor.role)) {
+   41:     return (
+   42:       actor.branchId !== null &&
+   43:       actor.branchId === targetBranchId
+   44:     );
+   45:   }
+   46: 
+   47:   // Customers cannot use staff branch-management access.
+   48:   return false;
+   49: }
+   50: 
+   51: export function assertBranchAccess(
+   52:   actor: BranchActor,
+   53:   targetBranchId: BranchId
+   54: ): void {
+   55:   if (!canAccessBranch(actor, targetBranchId)) {
+   56:     throw new AuthorizationError(
+   57:       "You are not authorized to access this branch."
+   58:     );
+   59:   }
+   60: }
+   61: 
+   62: export function assertStaffAssignment(actor: BranchActor): void {
+   63:   if (actor.role === "super_admin" || actor.role === "user") {
+   64:     return;
+   65:   }
+   66: 
+   67:   if (
+   68:     actor.branchId === null ||
+   69:     !Number.isSafeInteger(actor.branchId) ||
+   70:     actor.branchId <= 0
+   71:   ) {
+   72:     throw new AuthorizationError(
+   73:       "Staff account has no valid branch assignment."
+   74:     );
+   75:   }
+   76: }
+[END FILE - 76 lines]
+
+==========================================================
+FILE: src\lib\supabase.ts
+==========================================================
+    1: import { createClient } from "@supabase/supabase-js";
+    2: import { env } from "../config/env";
+    3: 
+    4: export function createUserSupabaseClient(accessToken: string) {
+    5:   return createClient(
+    6:     env.SUPABASE_URL,
+    7:     env.SUPABASE_PUBLISHABLE_KEY,
+    8:     {
+    9:       global: {
+   10:         headers: {
+   11:           Authorization: `Bearer ${accessToken}`
+   12:         }
+   13:       },
+   14:       auth: {
+   15:         persistSession: false,
+   16:         autoRefreshToken: false,
+   17:         detectSessionInUrl: false
+   18:       }
+   19:     }
+   20:   );
+   21: }
+[END FILE - 21 lines]
+
+========== STEP 5: BACKEND TESTS ==========
+
+==========================================================
+FILE: src\lib\branchAuthorization.test.ts
+==========================================================
+    1: import assert from "node:assert/strict";
+    2: import { test } from "node:test";
+    3: 
+    4: import {
+    5:   assertBranchAccess,
+    6:   assertStaffAssignment,
+    7:   canAccessBranch,
+    8:   type BranchActor
+    9: } from "./branchAuthorization";
+   10: 
+   11: import { AuthorizationError } from "../errors";
+   12: 
+   13: function actor(
+   14:   role: BranchActor["role"],
+   15:   branchId: number | null
+   16: ): BranchActor {
+   17:   return {
+   18:     userId: "test-user",
+   19:     role,
+   20:     branchId
+   21:   };
+   22: }
+   23: 
+   24: test("Super Admin can access any valid branch", () => {
+   25:   assert.equal(canAccessBranch(actor("super_admin", null), 1), true);
+   26:   assert.equal(canAccessBranch(actor("super_admin", null), 999), true);
+   27: });
+   28: 
+   29: test("Branch Admin can access only the assigned branch", () => {
+   30:   assert.equal(canAccessBranch(actor("admin", 10), 10), true);
+   31:   assert.equal(canAccessBranch(actor("admin", 10), 20), false);
+   32: });
+   33: 
+   34: test("Co-worker can access only the assigned branch", () => {
+   35:   assert.equal(canAccessBranch(actor("co_worker", 10), 10), true);
+   36:   assert.equal(canAccessBranch(actor("co_worker", 10), 20), false);
+   37: });
+   38: 
+   39: test("Worker can access only the assigned branch", () => {
+   40:   assert.equal(canAccessBranch(actor("worker", 10), 10), true);
+   41:   assert.equal(canAccessBranch(actor("worker", 10), 20), false);
+   42: });
+   43: 
+   44: test("Customer cannot access staff branch management", () => {
+   45:   assert.equal(canAccessBranch(actor("user", null), 10), false);
+   46: });
+   47: 
+   48: test("Invalid branch IDs are rejected", () => {
+   49:   const owner = actor("super_admin", null);
+   50: 
+   51:   assert.equal(canAccessBranch(owner, 0), false);
+   52:   assert.equal(canAccessBranch(owner, -1), false);
+   53:   assert.equal(canAccessBranch(owner, 1.5), false);
+   54:   assert.equal(canAccessBranch(owner, Number.NaN), false);
+   55: });
+   56: 
+   57: test("Unauthorized branch access throws AuthorizationError", () => {
+   58:   assert.throws(
+   59:     () => assertBranchAccess(actor("admin", 10), 20),
+   60:     AuthorizationError
+   61:   );
+   62: });
+   63: 
+   64: test("Staff without a valid branch assignment is rejected", () => {
+   65:   assert.throws(
+   66:     () => assertStaffAssignment(actor("admin", null)),
+   67:     AuthorizationError
+   68:   );
+   69: 
+   70:   assert.throws(
+   71:     () => assertStaffAssignment(actor("worker", 0)),
+   72:     AuthorizationError
+   73:   );
+   74: });
+   75: 
+   76: test("Assigned staff, Super Admin, and customers pass assignment validation", () => {
+   77:   assert.doesNotThrow(() => assertStaffAssignment(actor("admin", 10)));
+   78:   assert.doesNotThrow(() => assertStaffAssignment(actor("co_worker", 10)));
+   79:   assert.doesNotThrow(() => assertStaffAssignment(actor("worker", 10)));
+   80:   assert.doesNotThrow(() => assertStaffAssignment(actor("super_admin", null)));
+   81:   assert.doesNotThrow(() => assertStaffAssignment(actor("user", null)));
+   82: });
+[END FILE - 82 lines]
+
+==========================================================
+FILE: src\middleware\profileContext.test.ts
+==========================================================
+    1: 
+    2: import assert from "node:assert/strict";
+    3: import { test } from "node:test";
+    4: import type { Request, Response, NextFunction } from "express";
+    5: import { loadProfileContext } from "./profileContext";
+    6: 
+    7: const USER_ID = "test-user-id";
+    8: 
+    9: interface MockProfile {
+   10:   id: string;
+   11:   full_name: string | null;
+   12:   role: string;
+   13:   branch_id: number | null;
+   14: }
+   15: 
+   16: interface HarnessOptions {
+   17:   profile?: MockProfile | null;
+   18:   queryError?: { message: string } | null;
+   19:   authenticated?: boolean;
+   20: }
+   21: 
+   22: function createHarness(options: HarnessOptions = {}) {
+   23:   const calls: {
+   24:     table?: string;
+   25:     select?: string;
+   26:     eqColumn?: string;
+   27:     eqValue?: string;
+   28:   } = {};
+   29: 
+   30:   let nextError: unknown;
+   31: 
+   32:   const query = {
+   33:     select(columns: string) {
+   34:       calls.select = columns;
+   35:       return query;
+   36:     },
+   37: 
+   38:     eq(column: string, value: string) {
+   39:       calls.eqColumn = column;
+   40:       calls.eqValue = value;
+   41:       return query;
+   42:     },
+   43: 
+   44:     async maybeSingle() {
+   45:       return {
+   46:         data: options.profile ?? null,
+   47:         error: options.queryError ?? null
+   48:       };
+   49:     }
+   50:   };
+   51: 
+   52:   const supabase = {
+   53:     from(table: string) {
+   54:       calls.table = table;
+   55:       return query;
+   56:     }
+   57:   };
+   58: 
+   59:   const req = {
+   60:     auth: options.authenticated === false
+   61:       ? undefined
+   62:       : {
+   63:           userId: USER_ID,
+   64:           email: "test@example.com"
+   65:         },
+   66:     supabase
+   67:   } as unknown as Request;
+   68: 
+   69:   const res = {} as Response;
+   70: 
+   71:   const next: NextFunction = (error?: unknown) => {
+   72:     nextError = error;
+   73:   };
+   74: 
+   75:   return {
+   76:     req,
+   77:     res,
+   78:     next,
+   79:     calls,
+   80:     getNextError: () => nextError
+   81:   };
+   82: }
+   83: 
+   84: test("allows customer profile without a branch assignment", async () => {
+   85:   const harness = createHarness({
+   86:     profile: {
+   87:       id: USER_ID,
+   88:       full_name: "Customer",
+   89:       role: "user",
+   90:       branch_id: null
+   91:     }
+   92:   });
+   93: 
+   94:   await loadProfileContext(
+   95:     harness.req,
+   96:     harness.res,
+   97:     harness.next
+   98:   );
+   99: 
+  100:   assert.equal(harness.getNextError(), undefined);
+  101:   assert.equal(harness.req.profile?.role, "user");
+  102:   assert.equal(harness.req.profile?.branchId, null);
+  103: });
+  104: 
+  105: test("allows Branch Admin with a valid branch assignment", async () => {
+  106:   const harness = createHarness({
+  107:     profile: {
+  108:       id: USER_ID,
+  109:       full_name: "Branch Admin",
+  110:       role: "admin",
+  111:       branch_id: 1
+  112:     }
+  113:   });
+  114: 
+  115:   await loadProfileContext(
+  116:     harness.req,
+  117:     harness.res,
+  118:     harness.next
+  119:   );
+  120: 
+  121:   assert.equal(harness.getNextError(), undefined);
+  122:   assert.equal(harness.req.profile?.role, "admin");
+  123:   assert.equal(harness.req.profile?.branchId, 1);
+  124: });
+  125: 
+  126: test("allows Super Admin without a branch assignment", async () => {
+  127:   const harness = createHarness({
+  128:     profile: {
+  129:       id: USER_ID,
+  130:       full_name: "Super Admin",
+  131:       role: "super_admin",
+  132:       branch_id: null
+  133:     }
+  134:   });
+  135: 
+  136:   await loadProfileContext(
+  137:     harness.req,
+  138:     harness.res,
+  139:     harness.next
+  140:   );
+  141: 
+  142:   assert.equal(harness.getNextError(), undefined);
+  143:   assert.equal(harness.req.profile?.role, "super_admin");
+  144:   assert.equal(harness.req.profile?.branchId, null);
+  145: });
+  146: 
+  147: test("rejects a missing profile", async () => {
+  148:   const harness = createHarness({
+  149:     profile: null
+  150:   });
+  151: 
+  152:   await loadProfileContext(
+  153:     harness.req,
+  154:     harness.res,
+  155:     harness.next
+  156:   );
+  157: 
+  158:   assert.ok(harness.getNextError());
+  159: });
+  160: 
+  161: test("rejects an unsupported role", async () => {
+  162:   const harness = createHarness({
+  163:     profile: {
+  164:       id: USER_ID,
+  165:       full_name: "Unknown",
+  166:       role: "owner",
+  167:       branch_id: null
+  168:     }
+  169:   });
+  170: 
+  171:   await loadProfileContext(
+  172:     harness.req,
+  173:     harness.res,
+  174:     harness.next
+  175:   );
+  176: 
+  177:   assert.ok(harness.getNextError());
+  178: });
+  179: 
+  180: test("passes database query errors to next middleware", async () => {
+  181:   const harness = createHarness({
+  182:     queryError: {
+  183:       message: "Database query failed"
+  184:     }
+  185:   });
+  186: 
+  187:   await loadProfileContext(
+  188:     harness.req,
+  189:     harness.res,
+  190:     harness.next
+  191:   );
+  192: 
+  193:   assert.ok(harness.getNextError() instanceof Error);
+  194:   assert.equal(
+  195:     (harness.getNextError() as Error).message,
+  196:     "Unable to load authenticated profile."
+  197:   );
+  198: });
+  199: 
+  200: test("queries using the authenticated user ID and branch_id", async () => {
+  201:   const harness = createHarness({
+  202:     profile: {
+  203:       id: USER_ID,
+  204:       full_name: "Test User",
+  205:       role: "admin",
+  206:       branch_id: 1
+  207:     }
+  208:   });
+  209: 
+  210:   await loadProfileContext(
+  211:     harness.req,
+  212:     harness.res,
+  213:     harness.next
+  214:   );
+  215: 
+  216:   assert.equal(harness.calls.table, "profiles");
+  217:   assert.equal(
+  218:     harness.calls.select,
+  219:     "id, full_name, role, branch_id"
+  220:   );
+  221:   assert.equal(harness.calls.eqColumn, "id");
+  222:   assert.equal(harness.calls.eqValue, USER_ID);
+  223: });
+  224: 
+  225: test("rejects a request without authentication", async () => {
+  226:   const harness = createHarness({
+  227:     authenticated: false
+  228:   });
+  229: 
+  230:   await loadProfileContext(
+  231:     harness.req,
+  232:     harness.res,
+  233:     harness.next
+  234:   );
+  235: 
+  236:   assert.ok(harness.getNextError());
+  237: });
+  238: 
+  239: test("allows Co-worker with a valid branch assignment", async () => {
+  240:   const harness = createHarness({
+  241:     profile: {
+  242:       id: USER_ID,
+  243:       full_name: "Co-worker",
+  244:       role: "co_worker",
+  245:       branch_id: 1
+  246:     }
+  247:   });
+  248: 
+  249:   await loadProfileContext(
+  250:     harness.req,
+  251:     harness.res,
+  252:     harness.next
+  253:   );
+  254: 
+  255:   assert.equal(harness.getNextError(), undefined);
+  256:   assert.equal(harness.req.profile?.role, "co_worker");
+  257:   assert.equal(harness.req.profile?.branchId, 1);
+  258: });
+  259: 
+  260: test("allows Worker with a valid branch assignment", async () => {
+  261:   const harness = createHarness({
+  262:     profile: {
+  263:       id: USER_ID,
+  264:       full_name: "Worker",
+  265:       role: "worker",
+  266:       branch_id: 1
+  267:     }
+  268:   });
+  269: 
+  270:   await loadProfileContext(
+  271:     harness.req,
+  272:     harness.res,
+  273:     harness.next
+  274:   );
+  275: 
+  276:   assert.equal(harness.getNextError(), undefined);
+  277:   assert.equal(harness.req.profile?.role, "worker");
+  278:   assert.equal(harness.req.profile?.branchId, 1);
+  279: });
+  280: 
+  281: test("rejects staff without a branch assignment", async () => {
+  282:   const roles = ["admin", "co_worker", "worker"];
+  283: 
+  284:   for (const role of roles) {
+  285:     const harness = createHarness({
+  286:       profile: {
+  287:         id: USER_ID,
+  288:         full_name: "Unassigned Staff",
+  289:         role,
+  290:         branch_id: null
+  291:       }
+  292:     });
+  293: 
+  294:     await loadProfileContext(
+  295:       harness.req,
+  296:       harness.res,
+  297:       harness.next
+  298:     );
+  299: 
+  300:     assert.ok(
+  301:       harness.getNextError(),
+  302:       `${role} without branch assignment should be rejected`
+  303:     );
+  304:   }
+  305: });
+  306: 
+  307: test("rejects an invalid branch assignment", async () => {
+  308:   const invalidBranchIds = [0, -1, 1.5, Number.MAX_SAFE_INTEGER + 1];
+  309: 
+  310:   for (const branchId of invalidBranchIds) {
+  311:     const harness = createHarness({
+  312:       profile: {
+  313:         id: USER_ID,
+  314:         full_name: "Invalid Branch",
+  315:         role: "admin",
+  316:         branch_id: branchId
+  317:       }
+  318:     });
+  319: 
+  320:     await loadProfileContext(
+  321:       harness.req,
+  322:       harness.res,
+  323:       harness.next
+  324:     );
+  325: 
+  326:     assert.ok(
+  327:       harness.getNextError(),
+  328:       `Branch ID ${branchId} should be rejected`
+  329:     );
+  330:   }
+  331: });
+[END FILE - 331 lines]
+
+==========================================================
+FILE: src\routes\branches.test.ts
+==========================================================
+    1: import type { NextFunction, Request, Response } from "express";
+    2: import assert from "node:assert/strict";
+    3: import { test } from "node:test";
+    4: 
+    5: import { listBranchesHandler } from "./branches";
+    6: 
+    7: const sampleBranches = [
+    8:   {
+    9:     id: 1,
+   10:     name: "GeraldZone Main Branch",
+   11:     address: "Pineda Subdivision, Dau, Mabalacat City, Pampanga",
+   12:     is_active: true,
+   13:     created_at: "2026-12-15T05:41:24.277Z"
+   14:   }
+   15: ];
+   16: 
+   17: function createHarness(options?: {
+   18:   branches?: typeof sampleBranches | null;
+   19:   queryError?: { message: string } | null;
+   20:   authenticated?: boolean;
+   21: }) {
+   22:   let responseStatus = 0;
+   23:   let responseBody: unknown;
+   24:   let nextError: unknown;
+   25: 
+   26:   const query = {
+   27:     select() {
+   28:       return query;
+   29:     },
+   30: 
+   31:     async order() {
+   32:       return {
+   33:         data: options?.branches === undefined
+   34:           ? sampleBranches
+   35:           : options.branches,
+   36:         error: options?.queryError ?? null
+   37:       };
+   38:     }
+   39:   };
+   40: 
+   41:   const supabase = {
+   42:     from(table: string) {
+   43:       assert.equal(table, "branches");
+   44:       return query;
+   45:     }
+   46:   };
+   47: 
+   48:   const req = {
+   49:     supabase: options?.authenticated === false
+   50:       ? undefined
+   51:       : supabase,
+   52:     profile: options?.authenticated === false
+   53:       ? undefined
+   54:       : {
+   55:           id: "test-user",
+   56:           fullName: "Test User",
+   57:           role: "user",
+   58:           branchId: null
+   59:         }
+   60:   } as unknown as Request;
+   61: 
+   62:   const res = {
+   63:     status(code: number) {
+   64:       responseStatus = code;
+   65:       return res;
+   66:     },
+   67: 
+   68:     json(body: unknown) {
+   69:       responseBody = body;
+   70:       return res;
+   71:     }
+   72:   } as unknown as Response;
+   73: 
+   74:   const next: NextFunction = (error?: unknown) => {
+   75:     nextError = error;
+   76:   };
+   77: 
+   78:   return {
+   79:     req,
+   80:     res,
+   81:     next,
+   82:     getStatus: () => responseStatus,
+   83:     getBody: () => responseBody,
+   84:     getNextError: () => nextError
+   85:   };
+   86: }
+   87: 
+   88: test("returns branches successfully", async () => {
+   89:   const harness = createHarness();
+   90: 
+   91:   await listBranchesHandler(
+   92:     harness.req,
+   93:     harness.res,
+   94:     harness.next
+   95:   );
+   96: 
+   97:   assert.equal(harness.getStatus(), 200);
+   98: 
+   99:   assert.deepEqual(harness.getBody(), {
+  100:     success: true,
+  101:     branches: sampleBranches
+  102:   });
+  103: 
+  104:   assert.equal(harness.getNextError(), undefined);
+  105: });
+  106: 
+  107: test("returns an empty array when no branches are returned", async () => {
+  108:   const harness = createHarness({
+  109:     branches: []
+  110:   });
+  111: 
+  112:   await listBranchesHandler(
+  113:     harness.req,
+  114:     harness.res,
+  115:     harness.next
+  116:   );
+  117: 
+  118:   assert.equal(harness.getStatus(), 200);
+  119: 
+  120:   assert.deepEqual(harness.getBody(), {
+  121:     success: true,
+  122:     branches: []
+  123:   });
+  124: });
+  125: 
+  126: test("passes database errors to error middleware", async () => {
+  127:   const harness = createHarness({
+  128:     queryError: {
+  129:       message: "Database unavailable"
+  130:     }
+  131:   });
+  132: 
+  133:   await listBranchesHandler(
+  134:     harness.req,
+  135:     harness.res,
+  136:     harness.next
+  137:   );
+  138: 
+  139:   assert.ok(harness.getNextError() instanceof Error);
+  140: 
+  141:   assert.equal(
+  142:     (harness.getNextError() as Error).message,
+  143:     "Unable to retrieve branches."
+  144:   );
+  145: });
+  146: 
+  147: test("rejects a request without authentication context", async () => {
+  148:   const harness = createHarness({
+  149:     authenticated: false
+  150:   });
+  151: 
+  152:   await listBranchesHandler(
+  153:     harness.req,
+  154:     harness.res,
+  155:     harness.next
+  156:   );
+  157: 
+  158:   assert.equal(harness.getStatus(), 401);
+  159: 
+  160:   assert.deepEqual(harness.getBody(), {
+  161:     success: false,
+  162:     message: "Authentication is required."
+  163:   });
+  164: });
+[END FILE - 164 lines]
+
+========== INSPECTION COMPLETE ==========
+No source files were edited by this inspection script.
+No SQL was executed.
+No .env files or secret values were collected.
